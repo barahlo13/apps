@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121418">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Расписание">
+<title>Расписание</title>
+<style>
+:root{--bg:#121418;--panel:#181b21;--panel2:#20242c;--line:#2a2f39;--text:#e6e8ec;--muted:#8b93a1;--accent:#7c9cff;--accent2:#5ad1a0;--danger:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:var(--sat) 0 var(--sab)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+.app{max-width:640px;margin:0 auto;padding:14px 14px 100px}
+.muted{color:var(--muted)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.btn:hover{border-color:#3d4453}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:transparent;color:#0d1020;font-weight:600}
+.btn.danger{color:var(--danger)}
+.icon{min-width:36px;height:36px;border-radius:10px;display:inline-grid;place-items:center;color:var(--muted);font-size:18px}
+.icon:hover{background:var(--panel2);color:var(--text)}
+
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+header .t{flex:1}
+header h1{margin:0;font-size:22px}
+header .d{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;background:rgba(124,156,255,.18);color:var(--accent);margin-left:6px;vertical-align:1px}
+
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px}
+.days button{padding:8px 0 6px;border-radius:10px;text-align:center;color:var(--muted);position:relative;border:1px solid transparent}
+.days button b{display:block;font-size:14px;color:var(--text);font-weight:600}
+.days button small{font-size:11px}
+.days button.sel{background:var(--panel2);border-color:var(--line)}
+.days button.today b{color:var(--accent)}
+.days button .dot{position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--accent2)}
+
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;padding:6px;border-radius:8px;color:var(--muted);font-size:13.5px}
+.seg button.on{background:var(--panel2);color:var(--text)}
+
+.dayhead{display:flex;align-items:center;margin:6px 0 8px}
+.dayhead h2{flex:1;margin:0;font-size:17px}
+
+.now{background:linear-gradient(135deg,rgba(124,156,255,.18),rgba(90,209,160,.12));border:1px solid rgba(124,156,255,.3);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.now .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.now .v{font-size:17px;font-weight:600;margin-top:2px}
+.now .s{font-size:13px;color:var(--muted)}
+
+.lesson{display:flex;gap:12px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;position:relative;overflow:hidden}
+.lesson:hover{border-color:#3d4453}
+.lesson .num{width:22px;height:22px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none;margin-top:1px}
+.lesson .time{width:50px;flex:none;font-variant-numeric:tabular-nums}
+.lesson .time b{display:block;font-size:15px}
+.lesson .time span{font-size:13px;color:var(--muted)}
+.lesson .body{flex:1;min-width:0}
+.lesson .title{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.lesson .sub{font-size:13px;color:var(--muted);margin-top:1px}
+.lesson .note{font-size:13px;margin-top:5px;white-space:pre-wrap;color:#c3c8d2;overflow-wrap:anywhere}
+.lesson .wk{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;height:fit-content;flex:none}
+.lesson.past{opacity:.5}
+.lesson.cur{border-color:var(--accent);background:linear-gradient(0deg,rgba(124,156,255,.08),rgba(124,156,255,.08)),var(--panel)}
+.lesson .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
+.gap{font-size:12px;color:var(--muted);text-align:center;padding:5px 0;min-height:8px}
+.gap.big{color:var(--accent2)}
+.nolessons{text-align:center;color:var(--muted);padding:34px 10px;border:1px dashed var(--line);border-radius:14px}
+.add{width:100%;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+.add:hover{color:var(--text);border-color:#3d4453}
+
+/* welcome */
+.welcome{text-align:center;padding:30px 10px}
+.welcome h2{margin:0 0 6px}
+.welcome .opts{display:grid;gap:10px;margin-top:18px}
+.welcome .opts button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left}
+.welcome .opts button:hover{border-color:var(--accent)}
+.welcome .opts b{display:block}
+
+/* dialogs */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:0;width:min(480px,calc(100vw - 20px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{padding:16px;display:grid;gap:12px}
+.dlg h3{margin:0;font-size:18px}
+.f{display:grid;gap:4px}
+.f[hidden]{display:none}
+.f label{font-size:12.5px;color:var(--muted)}
+.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;width:100%}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--accent)}
+.f textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.acts .sp{flex:1}
+.check{display:flex;gap:10px;align-items:center}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.bells{display:grid;gap:6px}
+.bell{display:grid;grid-template-columns:22px 1fr 1fr 36px;gap:6px;align-items:center}
+.bell input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+.hr{height:1px;background:var(--line);margin:2px 0}
+.days-pick{display:flex;flex-wrap:wrap;gap:6px}
+/* iPhone zooms into any field with text smaller than 16px — keep fields at 16px on touch screens */
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+.days-pick label{display:flex;gap:5px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--text);font-size:14px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<dialog id="editDlg"><form class="dlg" id="editForm" method="dialog"></form></dialog>
+<dialog id="setDlg"><div class="dlg" id="setBody"></div></dialog>
+<dialog id="dayDlg"><div class="dlg" id="dayBody"></div></dialog>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<datalist id="titles"></datalist>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'schedule.v1';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY_SHORT = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const DAY_FULL = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+const PRESETS = {
+  school: [['08:30','09:15'],['09:25','10:10'],['10:30','11:15'],['11:35','12:20'],['12:30','13:15'],['13:25','14:10'],['14:20','15:05'],['15:15','16:00']],
+  uni: [['08:30','10:00'],['10:10','11:40'],['11:50','13:20'],['13:50','15:20'],['15:30','17:00'],['17:10','18:40'],['18:50','20:20']]
+};
+
+/* ---------- time helpers ---------- */
+const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
+const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const dur = m => m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}`;
+const dow = d => (d.getDay() + 6) % 7 + 1; // 1 = Mon … 7 = Sun
+const dateOnly = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const mondayOf = d => { const x = dateOnly(d); x.setDate(x.getDate() - (dow(x) - 1)); return x; };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function weekNo(date) {
+  if (!S.twoWeek || !S.refMonday) return 0;
+  const diff = Math.round((mondayOf(date) - parseYmd(S.refMonday)) / (7 * 864e5));
+  return ((diff % 2) + 2) % 2 === 0 ? 1 : 2;
+}
+function dateForDay(day, base) { const m = mondayOf(base); m.setDate(m.getDate() + day - 1); return m; }
+
+/* ---------- data ---------- */
+function blank() { return {days: {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}, bells: [], twoWeek: false, refMonday: null, defDur: 45, setup: false}; }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) return d; } catch {} return null; }
+let S = load() || blank();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { alert('Не получилось сохранить!'); }
+  pushWidget();
+}
+// hands a compact copy to the Android home-screen widget (see ScheduleWidget.java)
+function pushWidget() {
+  if (!window.AndroidWidget) return;
+  const days = {};
+  for (let d = 1; d <= 7; d++) days[d] = S.days[d].map(l => ({s: l.start, e: l.end, t: l.title, r: [l.room && 'каб. ' + l.room, l.teacher].filter(Boolean).join(' · '), w: l.week || 0}));
+  try { window.AndroidWidget.update(JSON.stringify({twoWeek: !!S.twoWeek, refMonday: S.refMonday || '', days})); } catch {}
+}
+const sortDay = d => S.days[d].sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end));
+const lessonsFor = (day, week) => S.days[day].filter(l => !S.twoWeek || !l.week || !week || l.week === week);
+
+/* ---------- view state ---------- */
+const today = () => dow(new Date());
+let selDay = today();
+let selWeek = weekNo(new Date()) || 1;
+
+/* ---------- render ---------- */
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
+function render() {
+  if (!S.setup) return renderWelcome();
+  const now = new Date();
+  const tWeek = weekNo(now);
+  const dateStr = now.toLocaleDateString('ru-RU', {weekday: 'long', day: 'numeric', month: 'long'});
+  const showWeek = S.twoWeek ? selWeek : 0;
+  const list = lessonsFor(selDay, showWeek);
+  const isToday = selDay === today() && (!S.twoWeek || selWeek === tWeek);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const baseDate = S.twoWeek && selWeek !== tWeek ? new Date(Date.now() + 7 * 864e5) : now;
+
+  let html = `<header>
+    <div class="t"><h1>Расписание</h1><div class="d">${esc(dateStr)}${S.twoWeek ? `<span class="badge">${tWeek}-я неделя</span>` : ''}</div></div>
+    <button class="icon" data-act="settings" title="Настройки">⚙</button>
+  </header>`;
+
+  if (S.twoWeek) html += `<div class="seg">${[1, 2].map(w => `<button class="${selWeek === w ? 'on' : ''}" data-week="${w}">${w}-я неделя${w === tWeek ? ' · сейчас' : ''}</button>`).join('')}</div>`;
+
+  html += `<nav class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => {
+    const has = lessonsFor(d, showWeek).length > 0;
+    const isT = d === today() && (!S.twoWeek || selWeek === tWeek);
+    return `<button class="${d === selDay ? 'sel' : ''} ${isT ? 'today' : ''}" data-day="${d}">
+      ${has ? '<span class="dot"></span>' : ''}<b>${DAY_SHORT[d]}</b><small>${dateForDay(d, baseDate).getDate()}</small></button>`;
+  }).join('')}</nav>`;
+
+  if (isToday && list.length) html += nowCard(list, nowMin);
+
+  html += `<div class="dayhead"><h2>${DAY_FULL[selDay]}</h2>
+    ${list.length ? `<span class="muted" style="font-size:13px;margin-right:6px">${list.length} ${plural(list.length, 'урок', 'урока', 'уроков')}</span>` : ''}
+    <button class="icon" data-act="dayMenu" title="Копировать / очистить день">⋯</button></div>`;
+
+  if (!list.length) html += `<div class="nolessons">Пусто. ${selDay >= 6 ? 'Выходной? 😴' : 'Добавь первый урок ↓'}</div>`;
+  list.forEach((l, i) => {
+    if (i > 0) {
+      const g = toMin(l.start) - toMin(list[i - 1].end);
+      html += g > 0 ? `<div class="gap ${g >= 30 ? 'big' : ''}">${g >= 30 ? 'большая перемена' : 'перемена'} · ${dur(g)}</div>` : `<div class="gap"></div>`;
+    }
+    let cls = '', bar = '';
+    if (isToday) {
+      const s = toMin(l.start), e = toMin(l.end);
+      if (nowMin >= e) cls = 'past';
+      else if (nowMin >= s) { cls = 'cur'; bar = `<div class="bar" style="width:${Math.round((nowMin - s) / Math.max(1, e - s) * 100)}%"></div>`; }
+    }
+    const sub = [l.room && `каб. ${l.room}`, l.teacher].filter(Boolean).map(esc).join(' · ');
+    html += `<div class="lesson ${cls}" data-id="${l.id}">
+      <div class="num">${i + 1}</div>
+      <div class="time"><b>${esc(l.start)}</b><span>${esc(l.end)}</span></div>
+      <div class="body"><div class="title">${esc(l.title) || '<span class="muted">Без названия</span>'}</div>
+        ${sub ? `<div class="sub">${sub}</div>` : ''}${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}</div>
+      ${S.twoWeek && l.week ? `<span class="wk">${l.week}-я нед.</span>` : ''}
+      ${bar}
+    </div>`;
+  });
+  html += `<button class="add" data-act="add">＋ Добавить урок</button>`;
+  app.innerHTML = html;
+}
+function nowCard(list, nowMin) {
+  const cur = list.find(l => nowMin >= toMin(l.start) && nowMin < toMin(l.end));
+  const next = list.find(l => toMin(l.start) > nowMin);
+  let k, v, s;
+  if (cur) {
+    k = 'Сейчас'; v = cur.title || 'Без названия';
+    s = `до конца ${dur(toMin(cur.end) - nowMin)}` + (next ? ` · дальше ${esc(next.title)} в ${next.start}` : ' · это последний');
+  } else if (next) {
+    k = nowMin < toMin(list[0].start) ? 'Первый урок' : 'Перемена';
+    v = next.title || 'Без названия';
+    s = `через ${dur(toMin(next.start) - nowMin)}, в ${next.start}${next.room ? ' · каб. ' + esc(next.room) : ''}`;
+  } else { k = 'На сегодня'; v = 'Всё! 🎉'; s = `последний урок закончился в ${list[list.length - 1].end}`; }
+  return `<div class="now"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${s}</div></div>`;
+}
+function renderWelcome() {
+  app.innerHTML = `<div class="welcome">
+    <h2>Расписание</h2><div class="muted">Выбери, с чего начать — потом всё можно поменять в настройках ⚙</div>
+    <div class="opts">
+      <button data-preset="school"><b>🏫 Школа</b><span class="muted">уроки по 45 минут, готовая сетка звонков</span></button>
+      <button data-preset="uni"><b>🎓 Вуз / колледж</b><span class="muted">пары по 90 минут, можно включить 1-ю / 2-ю неделю</span></button>
+      <button data-preset="none"><b>✍ С нуля</b><span class="muted">без сетки звонков, всё время вписываю сам</span></button>
+    </div></div>`;
+}
+
+/* ---------- edit lesson ---------- */
+let editing = null;
+const form = $('#editForm');
+function openEdit(l) {
+  editing = l;
+  const list = lessonsFor(selDay, S.twoWeek ? selWeek : 0);
+  let start = l?.start, end = l?.end, slot = -1;
+  if (!l) {
+    // suggest the next free bell, or 10 minutes after the last lesson
+    const last = list[list.length - 1];
+    slot = S.bells.findIndex(b => !last || toMin(b[0]) >= toMin(last.end));
+    if (slot >= 0) [start, end] = S.bells[slot];
+    else { start = last ? fromMin(toMin(last.end) + 10) : '08:30'; end = fromMin(toMin(start) + S.defDur); }
+  } else slot = S.bells.findIndex(b => b[0] === l.start && b[1] === l.end);
+  const titles = new Set(); Object.values(S.days).flat().forEach(x => x.title && titles.add(x.title));
+  $('#titles').innerHTML = [...titles].sort((a, b) => a.localeCompare(b, 'ru')).map(t => `<option value="${esc(t)}">`).join('');
+  form.innerHTML = `
+    <h3>${l ? 'Урок' : 'Новый урок'} · ${DAY_FULL[selDay]}${S.twoWeek ? `, ${selWeek}-я нед.` : ''}</h3>
+    <div class="f"><label>Название</label><input name="title" list="titles" value="${esc(l?.title)}" placeholder="Например, Алгебра" autocomplete="off"></div>
+    ${S.bells.length ? `<div class="f"><label>Звонок</label><select name="slot"><option value="">— своё время —</option>${S.bells.map((b, i) => `<option value="${i}" ${slot === i ? 'selected' : ''}>${i + 1}. ${b[0]}–${b[1]}</option>`).join('')}</select></div>` : ''}
+    <div class="row2">
+      <div class="f"><label>Начало</label><input name="start" type="time" value="${esc(start)}" required></div>
+      <div class="f"><label>Конец</label><input name="end" type="time" value="${esc(end)}" required></div>
+    </div>
+    <div class="row2">
+      <div class="f"><label>Кабинет / аудитория</label><input name="room" value="${esc(l?.room)}" autocomplete="off"></div>
+      <div class="f"><label>Учитель</label><input name="teacher" value="${esc(l?.teacher)}" autocomplete="off"></div>
+    </div>
+    ${S.twoWeek ? `<div class="f"><label>Когда</label><select name="week">
+      <option value="0">Каждую неделю</option>
+      <option value="1" ${l?.week === 1 ? 'selected' : ''}>Только 1-я неделя</option>
+      <option value="2" ${l?.week === 2 ? 'selected' : ''}>Только 2-я неделя</option></select></div>` : ''}
+    <div class="f"><label>Заметка</label><textarea name="note" placeholder="Домашка, тип пары, что взять…">${esc(l?.note)}</textarea></div>
+    <div class="acts">
+      ${l ? '<button type="button" class="btn danger" data-act="delLesson">Удалить</button>' : ''}<span class="sp"></span>
+      <button type="button" class="btn" data-act="close">Отмена</button>
+      <button type="submit" class="btn primary">Сохранить</button>
+    </div>`;
+  $('#editDlg').showModal();
+  if (!l) setTimeout(() => form.elements.title.focus(), 50);
+}
+form.addEventListener('change', e => {
+  const t = e.target, el = form.elements;
+  if (t.name === 'slot' && t.value !== '') { const b = S.bells[+t.value]; el.start.value = b[0]; el.end.value = b[1]; }
+  if (t.name === 'start' && t.value) {
+    const bi = S.bells.findIndex(b => b[0] === t.value);
+    if (bi >= 0) { el.end.value = S.bells[bi][1]; if (el.slot) el.slot.value = bi; }
+    else { el.end.value = fromMin(toMin(t.value) + S.defDur); if (el.slot) el.slot.value = ''; }
+  }
+  if (t.name === 'end' && el.slot) el.slot.value = '';
+  if (t.name === 'title' && !editing) {
+    // the same subject was entered before: reuse its room and teacher
+    const prev = Object.values(S.days).flat().find(x => x.title === t.value);
+    if (prev) { if (!el.room.value) el.room.value = prev.room || ''; if (!el.teacher.value) el.teacher.value = prev.teacher || ''; }
+  }
+});
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(form));
+  if (!v.start || !v.end) return;
+  if (toMin(v.end) <= toMin(v.start)) { alert('Конец урока должен быть позже начала.'); return; }
+  const data = {title: v.title.trim(), start: v.start, end: v.end, room: v.room.trim(), teacher: v.teacher.trim(), note: v.note.trim(), week: S.twoWeek ? +v.week : (editing?.week || 0)};
+  if (editing) Object.assign(editing, data); else S.days[selDay].push({id: uid(), ...data});
+  sortDay(selDay); save(); $('#editDlg').close(); render();
+});
+form.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'close') $('#editDlg').close();
+  if (b.dataset.act === 'delLesson' && confirm(`Удалить «${editing.title || 'урок'}»?`)) {
+    S.days[selDay] = S.days[selDay].filter(x => x !== editing); save(); $('#editDlg').close(); render();
+  }
+});
+
+/* ---------- day actions ---------- */
+function openDayMenu() {
+  const n = lessonsFor(selDay, S.twoWeek ? selWeek : 0).length;
+  $('#dayBody').innerHTML = `
+    <h3>${DAY_FULL[selDay]}${S.twoWeek ? `, ${selWeek}-я неделя` : ''}</h3>
+    <div class="f"><label>Скопировать уроки этого дня в:</label>
+      <div class="days-pick">${[1, 2, 3, 4, 5, 6, 7].filter(d => d !== selDay).map(d => `<label><input type="checkbox" value="${d}">${DAY_SHORT[d]}</label>`).join('')}</div></div>
+    <div class="check"><input type="checkbox" id="cpReplace" checked><label for="cpReplace">Заменить то, что там уже записано</label></div>
+    <div class="acts">
+      <button class="btn danger" data-act="clearDay" ${n ? '' : 'disabled'}>Очистить день</button><span class="sp"></span>
+      <button class="btn" data-act="close">Закрыть</button>
+      <button class="btn primary" data-act="copy" ${n ? '' : 'disabled'}>Скопировать</button>
+    </div>`;
+  $('#dayDlg').showModal();
+}
+$('#dayBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const src = lessonsFor(selDay, S.twoWeek ? selWeek : 0);
+  if (b.dataset.act === 'close') $('#dayDlg').close();
+  if (b.dataset.act === 'copy') {
+    const targets = [...$('#dayBody').querySelectorAll('.days-pick input:checked')].map(x => +x.value);
+    if (!targets.length) return alert('Отметь дни, куда копировать.');
+    const replace = $('#cpReplace').checked;
+    targets.forEach(d => {
+      if (replace) { const gone = new Set(lessonsFor(d, S.twoWeek ? selWeek : 0).map(l => l.id)); S.days[d] = S.days[d].filter(l => !gone.has(l.id)); }
+      src.forEach(l => S.days[d].push({...l, id: uid()}));
+      sortDay(d);
+    });
+    save(); $('#dayDlg').close(); render();
+  }
+  if (b.dataset.act === 'clearDay' && confirm(`Удалить все уроки (${src.length}) — ${DAY_FULL[selDay].toLowerCase()}${S.twoWeek ? `, ${selWeek}-я неделя` : ''}?`)) {
+    const ids = new Set(src.map(l => l.id));
+    S.days[selDay] = S.days[selDay].filter(l => !ids.has(l.id)); save(); $('#dayDlg').close(); render();
+  }
+});
+
+/* ---------- settings ---------- */
+const bellRow = (b, i) => `<div class="bell"><span class="muted">${i + 1}</span><input type="time" value="${b[0]}" data-b="${i}" data-k="0"><input type="time" value="${b[1]}" data-b="${i}" data-k="1"><button class="icon" data-act="delBell" data-b="${i}" title="Убрать">×</button></div>`;
+const redrawBells = () => { $('#bells').innerHTML = S.bells.map(bellRow).join(''); };
+function openSettings() {
+  const tWeek = weekNo(new Date()) || 1;
+  $('#setBody').innerHTML = `
+    <h3>Настройки</h3>
+    <div class="check"><input type="checkbox" id="twoWeek" ${S.twoWeek ? 'checked' : ''}><label for="twoWeek">Чередование недель: 1-я / 2-я (числитель / знаменатель)</label></div>
+    <div class="f" id="curWeekBox" ${S.twoWeek ? '' : 'hidden'}><label>Какая неделя идёт сейчас?</label>
+      <select id="curWeek"><option value="1" ${tWeek === 1 ? 'selected' : ''}>1-я</option><option value="2" ${tWeek === 2 ? 'selected' : ''}>2-я</option></select></div>
+    <div class="hr"></div>
+    <div class="f"><label>Сетка звонков — подставляется при добавлении урока</label>
+      <div class="bells" id="bells">${S.bells.map(bellRow).join('')}</div></div>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn" data-act="addBell">＋ Звонок</button>
+      <button class="btn" data-act="preset" data-p="school">Как в школе</button>
+      <button class="btn" data-act="preset" data-p="uni">Пары</button>
+    </div>
+    <div class="f"><label>Длина урока, если времени нет в сетке (мин)</label><input id="defDur" type="number" min="5" max="300" value="${S.defDur}"></div>
+    <div class="hr"></div>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn" data-act="export">Экспорт</button>
+      <button class="btn" data-act="import">Импорт</button><span class="sp"></span>
+      <button class="btn danger" data-act="wipe">Стереть всё</button>
+    </div>
+    <div class="acts"><button class="btn primary" data-act="close">Готово</button></div>`;
+  $('#setDlg').showModal();
+}
+function setCurrentWeek(w) { const m = mondayOf(new Date()); if (w === 2) m.setDate(m.getDate() - 7); S.refMonday = ymd(m); }
+$('#setBody').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'twoWeek') {
+    S.twoWeek = t.checked; $('#curWeekBox').hidden = !t.checked;
+    if (t.checked && !S.refMonday) setCurrentWeek(1);
+    selWeek = weekNo(new Date()) || 1;
+  }
+  if (t.id === 'curWeek') { setCurrentWeek(+t.value); selWeek = +t.value; }
+  if (t.id === 'defDur') S.defDur = Math.max(5, Math.min(300, +t.value || 45));
+  if (t.dataset.b !== undefined && t.dataset.k !== undefined && t.value) { S.bells[+t.dataset.b][+t.dataset.k] = t.value; S.bells.sort((a, b) => toMin(a[0]) - toMin(b[0])); redrawBells(); }
+  save(); render();
+});
+$('#setBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  switch (b.dataset.act) {
+    case 'close': $('#setDlg').close(); break;
+    case 'addBell': { const last = S.bells[S.bells.length - 1]; const s = last ? fromMin(toMin(last[1]) + 10) : '08:30'; S.bells.push([s, fromMin(toMin(s) + S.defDur)]); redrawBells(); save(); break; }
+    case 'delBell': S.bells.splice(+b.dataset.b, 1); redrawBells(); save(); break;
+    case 'preset':
+      if (S.bells.length && !confirm('Заменить сетку звонков на стандартную? Уже записанные уроки не изменятся.')) break;
+      S.bells = PRESETS[b.dataset.p].map(x => [...x]); S.defDur = b.dataset.p === 'uni' ? 90 : 45; $('#defDur').value = S.defDur; redrawBells(); save(); break;
+    case 'export': exportData(); break;
+    case 'import': $('#importFile').click(); break;
+    case 'wipe':
+      if (!confirm('Стереть всё расписание и настройки? Это нельзя отменить.\n(Совет: сначала сделай «Экспорт».)')) break;
+      S = blank(); save(); $('#setDlg').close(); render(); break;
+  }
+});
+
+function exportData() {
+  const name = `raspisanie-${ymd(new Date())}.json`;
+  const json = JSON.stringify(S, null, 2);
+  if (window.AndroidExport) { const err = window.AndroidExport.share(name, json); if (err) alert('Не получилось сделать экспорт: ' + err); return; }
+  const blob = new Blob([json], {type: 'application/json'});
+  // on phones (iPhone web app) hand the file to the system share sheet: «Сохранить в Файлы», Telegram…
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && navigator.canShare) {
+    const file = new File([blob], name, {type: 'application/json'});
+    if (navigator.canShare({files: [file]})) { navigator.share({files: [file], title: name}).catch(() => {}); return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || !d.days || !Array.isArray(d.bells)) throw 0;
+    if (!confirm('Заменить текущее расписание данными из файла?')) return;
+    S = Object.assign(blank(), d, {setup: true}); save(); $('#setDlg').close(); selWeek = weekNo(new Date()) || 1; render();
+  } catch { alert('Не получилось прочитать файл — это не экспорт из этой программы.'); }
+});
+
+/* ---------- main clicks ---------- */
+app.addEventListener('click', e => {
+  const p = e.target.closest('[data-preset]');
+  if (p) {
+    const k = p.dataset.preset;
+    S.bells = k === 'none' ? [] : PRESETS[k].map(x => [...x]);
+    S.defDur = k === 'uni' ? 90 : 45; S.setup = true; save(); render();
+    return;
+  }
+  const d = e.target.closest('[data-day]'); if (d) { selDay = +d.dataset.day; render(); return; }
+  const w = e.target.closest('[data-week]'); if (w) { selWeek = +w.dataset.week; render(); return; }
+  const l = e.target.closest('.lesson'); if (l) { openEdit(S.days[selDay].find(x => x.id === l.dataset.id)); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'add') openEdit(null);
+  if (b.dataset.act === 'settings') openSettings();
+  if (b.dataset.act === 'dayMenu') openDayMenu();
+});
+
+// swipe left/right to switch days on the phone
+let tx = null, ty = null;
+app.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive: true});
+app.addEventListener('touchend', e => {
+  if (tx === null || !S.setup) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { selDay = dx < 0 ? selDay % 7 + 1 : (selDay + 5) % 7 + 1; render(); }
+}, {passive: true});
+
+// keep "now" fresh; jump to today when the app is reopened on another day
+let lastDay = today();
+const anyDialog = () => document.querySelector('dialog[open]');
+setInterval(() => { if (!anyDialog()) render(); }, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (today() !== lastDay) { lastDay = selDay = today(); selWeek = weekNo(new Date()) || 1; }
+  if (!anyDialog()) render();
+});
+
+render();
+pushWidget();
+// offline support for the web version (not inside the Android app)
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

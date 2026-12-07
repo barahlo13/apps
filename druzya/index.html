@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181b21">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Друзья">
+<title>Друзья — заметки</title>
+<style>
+:root{--bg:#121418;--panel:#181b21;--panel2:#20242c;--line:#2a2f39;--text:#e6e8ec;--muted:#8b93a1;--accent:#7c9cff;--danger:#ff6b6b;--mark:rgba(255,196,0,.30);--markcur:rgba(255,130,0,.80)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));padding:var(--sat) 0 var(--sab);background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.btn:hover{border-color:#3d4453}
+.icon{min-width:28px;height:28px;border-radius:6px;display:inline-grid;place-items:center;color:var(--muted);flex:none}
+.icon:hover{background:var(--panel2);color:var(--text)}
+.icon.danger:hover{color:var(--danger)}
+.muted{color:var(--muted)}
+
+/* ---------- sidebar ---------- */
+#side{width:300px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%}
+.side-top{padding:12px 12px 8px;display:flex;gap:4px;align-items:center}
+.side-top h1{font-size:16px;margin:0;flex:1}
+.side-search{padding:0 12px 8px}
+.search{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+.search:focus{border-color:var(--accent)}
+.tagcloud{padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow:auto}
+.tagcloud:empty{display:none}
+.list{flex:1;overflow:auto;padding:4px 6px 12px}
+.folder-h{display:flex;align-items:center;gap:2px;padding:6px 6px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;user-select:none;cursor:pointer;border-radius:6px}
+.folder-h:hover{background:var(--panel2)}
+.folder-h .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-h .icon{min-width:22px;height:22px;font-size:12px;opacity:0}
+.folder-h:hover .icon{opacity:1}
+.folder-h .car{display:inline-block;width:14px;transition:transform .15s}
+.folder.collapsed .car{transform:rotate(-90deg)}
+.folder.collapsed .friends{display:none}
+.folder.drop .folder-h{background:rgba(124,156,255,.18);color:var(--text)}
+.friend{display:block;width:100%;text-align:left;padding:7px 10px 7px 22px;border-radius:7px;margin:1px 0}
+.friend:hover{background:var(--panel2)}
+.friend.sel{background:rgba(124,156,255,.16)}
+.friend .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friend .ft{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+.friend .ft .tag{font-size:10.5px;padding:0 5px}
+.side-foot{border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:6px;align-items:center;font-size:12px}
+.side-foot .sp{flex:1}
+
+/* ---------- tags ---------- */
+.tag{--h:220;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:12.5px;background:hsl(var(--h) 45% 30% / .45);color:hsl(var(--h) 80% 80%);border:1px solid hsl(var(--h) 45% 45% / .45);white-space:nowrap}
+.tag button{color:inherit;opacity:.6;font-size:13px;line-height:1}
+.tag button:hover{opacity:1}
+button.tag{cursor:pointer}
+button.tag.on{background:hsl(var(--h) 55% 45% / .8);color:#fff}
+button.tag .c{opacity:.6;font-size:11px}
+
+/* ---------- main ---------- */
+#main{flex:1;overflow:auto;height:100%;position:relative}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:8px;align-items:center}
+.find{flex:1;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 4px 0 10px}
+.find:focus-within{border-color:var(--accent)}
+.find input{flex:1;min-width:0;background:none;border:0;outline:none;padding:7px 0}
+.find .cnt{font-size:12px;color:var(--muted);min-width:44px;text-align:right}
+.wrap{max-width:860px;margin:0 auto;padding:22px 24px 120px}
+.head{display:flex;gap:8px;align-items:center}
+.namein{flex:1;min-width:0;font-size:26px;font-weight:700;background:none;border:0;outline:none;padding:4px 0;border-bottom:1px solid transparent}
+.namein:focus{border-bottom-color:var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 6px}
+.meta select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;outline:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 20px}
+.tags input{background:none;border:1px dashed var(--line);border-radius:999px;padding:3px 10px;outline:none;width:150px;font-size:12.5px}
+.tags input:focus{border-color:var(--accent);border-style:solid}
+
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.sec-h{display:flex;align-items:center;gap:2px;padding:6px 6px 0 6px}
+.sec-h .car{transition:transform .15s}
+.sec.collapsed .sec-h .car{transform:rotate(-90deg)}
+.sec-title{flex:1;min-width:0;background:none;border:0;outline:none;font-weight:600;font-size:15px;padding:4px 4px}
+.sec-n{font-size:11px;color:var(--bg);background:var(--markcur);border-radius:999px;padding:0 6px;margin-right:4px}
+.sec-n:empty{display:none}
+.sec.collapsed .editor{display:none}
+.sec.collapsed{padding-bottom:6px}
+.editor{position:relative;margin:2px 8px 8px}
+.editor .hl,.editor textarea{font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:6px 6px;margin:0;border:0;width:100%;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;letter-spacing:normal;tab-size:4}
+.editor .hl{position:absolute;inset:0;color:transparent;pointer-events:none;overflow:hidden}
+.editor textarea{position:relative;display:block;background:transparent;resize:none;overflow:hidden;outline:none;min-height:60px;border-radius:6px}
+.editor textarea:focus{background:rgba(255,255,255,.02)}
+mark{background:var(--mark);color:transparent;border-radius:3px}
+mark.cur{background:var(--markcur)}
+.addsec{width:100%;padding:10px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.addsec:hover{color:var(--text);border-color:#3d4453}
+.updated{margin-top:18px;font-size:12px;color:var(--muted)}
+.empty{height:100%;display:grid;place-items:center;text-align:center;color:var(--muted);padding:24px}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+.only-mobile{display:none}
+#scrim{display:none}
+
+@media (max-width:760px){
+  #side{position:fixed;left:0;top:0;bottom:0;padding:var(--sat) 0 var(--sab);z-index:20;width:86vw;max-width:340px;transform:translateX(-100%);transition:transform .2s}
+  body.drawer #side{transform:none}
+  body.drawer #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
+  .only-mobile{display:inline-grid}
+  .wrap{padding:16px 14px 120px}
+  .namein{font-size:22px}
+  .folder-h .icon{opacity:1}
+  .topbar{padding:8px 10px}
+}
+/* iPhone zooms into any field with text smaller than 16px — keep fields at 16px on touch screens */
+@media (pointer:coarse){input:not(.namein),select,textarea,.editor .hl{font-size:16px!important}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="side-top">
+    <h1>Друзья</h1>
+    <button class="icon" data-act="addFolder" title="Новая папка">📁</button>
+    <button class="icon" data-act="addFriend" title="Новый человек">＋</button>
+  </div>
+  <div class="side-search"><input id="gq" class="search" placeholder="Поиск по всем…" autocomplete="off"></div>
+  <div id="tagcloud" class="tagcloud"></div>
+  <div id="list" class="list"></div>
+  <div class="side-foot">
+    <span id="status" class="muted sp"></span>
+    <button class="btn" data-act="export" title="Сохранить резервную копию в файл">Экспорт</button>
+    <button class="btn" data-act="import" title="Загрузить из файла">Импорт</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+  </div>
+</aside>
+<div id="scrim"></div>
+<main id="main"></main>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'friendnotes.v1';
+const $ = s => document.querySelector(s);
+const side = $('#side'), main = $('#main'), list = $('#list'), gq = $('#gq'), tagcloud = $('#tagcloud');
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hue = t => { let h = 0; for (const ch of t.toLowerCase()) h = (h * 31 + ch.codePointAt(0)) % 360; return h; };
+const byName = (a, b) => a.name.localeCompare(b.name, 'ru', {sensitivity: 'base'});
+
+/* ---------- data ---------- */
+function seed() {
+  const f1 = uid(), f2 = uid();
+  return {
+    folders: [{id: f1, name: 'Близкие', collapsed: false}, {id: f2, name: 'Работа', collapsed: false}],
+    noneCollapsed: false,
+    friends: [{
+      id: uid(), name: 'Пример: Аня', folderId: f1, tags: ['курит', 'день рождения зимой'], updated: Date.now(),
+      sections: [
+        {id: uid(), title: 'Общее', text: 'Познакомились в универе.\nЛюбит кофе без сахара.', collapsed: false},
+        {id: uid(), title: 'Подарки', text: 'Хотела новую кружку и книгу Пелевина.', collapsed: false},
+        {id: uid(), title: 'Важные даты', text: 'ДР — 14 января.', collapsed: false}
+      ]
+    }],
+    selectedId: null
+  };
+}
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.friends)) return d; } catch {}
+  return null;
+}
+let S = load() || seed();
+let saveTimer = null;
+function save(now) {
+  clearTimeout(saveTimer);
+  const doit = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); setStatus('Сохранено'); }
+    catch (e) { setStatus('Ошибка сохранения!'); }
+  };
+  if (now) doit(); else { setStatus('…'); saveTimer = setTimeout(doit, 350); }
+}
+function setStatus(t) { $('#status').textContent = t; }
+window.addEventListener('beforeunload', () => save(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+
+const current = () => S.friends.find(f => f.id === S.selectedId) || null;
+function touch(f) { f.updated = Date.now(); save(); }
+function allTags() {
+  const m = new Map();
+  S.friends.forEach(f => f.tags.forEach(t => m.set(t, (m.get(t) || 0) + 1)));
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'));
+}
+
+/* ---------- sidebar ---------- */
+const tagFilter = new Set();
+function friendMatches(f, q) {
+  if (!q) return true;
+  if (f.name.toLowerCase().includes(q)) return true;
+  if (f.tags.some(t => t.toLowerCase().includes(q))) return true;
+  return f.sections.some(s => s.title.toLowerCase().includes(q) || s.text.toLowerCase().includes(q));
+}
+function tagChip(t, extra = '') { return `<span class="tag" style="--h:${hue(t)}">${esc(t)}${extra}</span>`; }
+
+function renderSidebar() {
+  const q = gq.value.trim().toLowerCase();
+  const filtering = !!q || tagFilter.size > 0;
+  // drop filters for tags that no longer exist
+  const tags = allTags();
+  const tagSet = new Set(tags.map(t => t[0]));
+  [...tagFilter].forEach(t => { if (!tagSet.has(t)) tagFilter.delete(t); });
+
+  tagcloud.innerHTML = tags.map(([t, n]) =>
+    `<button class="tag ${tagFilter.has(t) ? 'on' : ''}" style="--h:${hue(t)}" data-tagf="${esc(t)}" title="Фильтр по тэгу">${esc(t)} <span class="c">${n}</span></button>`
+  ).join('');
+
+  const shown = S.friends.filter(f => friendMatches(f, q) && [...tagFilter].every(t => f.tags.includes(t))).sort(byName);
+  const groups = [...S.folders.map(fo => ({...fo, isNone: false})), {id: null, name: 'Без папки', collapsed: S.noneCollapsed, isNone: true}];
+  let html = '';
+  for (const g of groups) {
+    const items = shown.filter(f => (f.folderId || null) === g.id || (g.isNone && f.folderId && !S.folders.some(x => x.id === f.folderId)));
+    if (g.isNone && !items.length) continue;
+    if (filtering && !items.length) continue;
+    const collapsed = g.collapsed && !filtering;
+    html += `<div class="folder ${collapsed ? 'collapsed' : ''}" data-folder="${g.id ?? ''}">
+      <div class="folder-h" data-act="fold">
+        <span class="car">▾</span><span class="nm">${esc(g.name)}</span><span>${items.length}</span>
+        <button class="icon" data-act="addFriendIn" title="Добавить человека сюда">＋</button>
+        ${g.isNone ? '' : `<button class="icon" data-act="renFolder" title="Переименовать">✎</button><button class="icon danger" data-act="delFolder" title="Удалить папку">🗑</button>`}
+      </div>
+      <div class="friends">${items.map(f => `
+        <button class="friend ${f.id === S.selectedId ? 'sel' : ''}" data-friend="${f.id}" draggable="true">
+          <div class="fn">${esc(f.name) || '<span class="muted">Без имени</span>'}</div>
+          ${f.tags.length ? `<div class="ft">${f.tags.slice(0, 4).map(t => tagChip(t)).join('')}${f.tags.length > 4 ? `<span class="muted" style="font-size:11px">+${f.tags.length - 4}</span>` : ''}</div>` : ''}
+        </button>`).join('')}</div>
+    </div>`;
+  }
+  if (!html) html = `<div class="muted" style="padding:16px;text-align:center">${filtering ? 'Никого не найдено' : 'Пока пусто'}</div>`;
+  list.innerHTML = html;
+}
+let sideTimer = null;
+const renderSidebarSoon = () => { clearTimeout(sideTimer); sideTimer = setTimeout(renderSidebar, 200); };
+
+gq.addEventListener('input', renderSidebar);
+gq.addEventListener('keydown', e => { if (e.key === 'Escape') { gq.value = ''; renderSidebar(); } });
+
+side.addEventListener('click', e => {
+  const tf = e.target.closest('[data-tagf]');
+  if (tf) { const t = tf.dataset.tagf; tagFilter.has(t) ? tagFilter.delete(t) : tagFilter.add(t); renderSidebar(); return; }
+  const fr = e.target.closest('[data-friend]');
+  if (fr) { select(fr.dataset.friend); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const fo = b.closest('[data-folder]');
+  const folderId = fo ? (fo.dataset.folder || null) : null;
+  const folder = S.folders.find(x => x.id === folderId);
+  switch (b.dataset.act) {
+    case 'addFriend': addFriend(current()?.folderId ?? null); break;
+    case 'addFriendIn': e.stopPropagation(); addFriend(folderId); break;
+    case 'addFolder': { const n = prompt('Название папки:'); if (n && n.trim()) { S.folders.push({id: uid(), name: n.trim(), collapsed: false}); save(); renderSidebar(); if (current()) renderMain(); } break; }
+    case 'fold':
+      if (folder) folder.collapsed = !folder.collapsed; else S.noneCollapsed = !S.noneCollapsed;
+      save(); renderSidebar(); break;
+    case 'renFolder': { e.stopPropagation(); const n = prompt('Новое название папки:', folder.name); if (n && n.trim()) { folder.name = n.trim(); save(); renderSidebar(); if (current()) renderMain(); } break; }
+    case 'delFolder': {
+      e.stopPropagation();
+      const cnt = S.friends.filter(f => f.folderId === folderId).length;
+      if (!confirm(`Удалить папку «${folder.name}»?` + (cnt ? `\nЛюди из неё (${cnt}) переедут в «Без папки», заметки не пропадут.` : ''))) break;
+      S.friends.forEach(f => { if (f.folderId === folderId) f.folderId = null; });
+      S.folders = S.folders.filter(x => x.id !== folderId);
+      save(); renderSidebar(); if (current()) renderMain(); break;
+    }
+    case 'export': exportData(); break;
+    case 'import': $('#importFile').click(); break;
+  }
+});
+
+// drag a person onto a folder header to move them
+let dragId = null;
+list.addEventListener('dragstart', e => { const fr = e.target.closest('[data-friend]'); if (fr) { dragId = fr.dataset.friend; e.dataTransfer.effectAllowed = 'move'; } });
+list.addEventListener('dragover', e => {
+  const fo = e.target.closest('[data-folder]'); if (!fo || !dragId) return;
+  e.preventDefault(); list.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); fo.classList.add('drop');
+});
+list.addEventListener('dragleave', e => { if (!list.contains(e.relatedTarget)) list.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); });
+list.addEventListener('drop', e => {
+  const fo = e.target.closest('[data-folder]'); const f = S.friends.find(x => x.id === dragId); dragId = null;
+  if (!fo || !f) return; e.preventDefault();
+  f.folderId = fo.dataset.folder || null; touch(f); renderSidebar(); if (f.id === S.selectedId) renderMain();
+});
+list.addEventListener('dragend', () => { dragId = null; list.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); });
+
+$('#scrim').addEventListener('click', () => document.body.classList.remove('drawer'));
+
+/* ---------- actions ---------- */
+let findQ = '', matches = [], curMatch = 0;
+
+function select(id) {
+  S.selectedId = id; save();
+  const f = current();
+  const q = gq.value.trim();
+  // if the global search found this person by note text, carry the query into the in-note search
+  findQ = (q && f && !f.name.toLowerCase().includes(q.toLowerCase()) && f.sections.some(s => s.text.toLowerCase().includes(q.toLowerCase()))) ? q : '';
+  curMatch = 0;
+  document.body.classList.remove('drawer');
+  renderSidebar(); renderMain();
+  main.scrollTop = 0;
+  if (findQ) updateHighlights(true);
+}
+function addFriend(folderId) {
+  const f = {id: uid(), name: '', folderId: folderId || null, tags: [], updated: Date.now(),
+    sections: [{id: uid(), title: 'Общее', text: '', collapsed: false}]};
+  S.friends.push(f);
+  const fo = S.folders.find(x => x.id === folderId); if (fo) fo.collapsed = false;
+  gq.value = ''; tagFilter.clear();
+  select(f.id);
+  setTimeout(() => main.querySelector('.namein')?.focus(), 0);
+}
+function exportData() {
+  save(true);
+  const name = `druzya-zametki-${new Date().toISOString().slice(0, 10)}.json`;
+  if (window.AndroidExport) {
+    // in the APK: native share sheet (Google Drive, Telegram, «Файлы»…), see MainActivity.java
+    const err = window.AndroidExport.share(name, JSON.stringify(S, null, 2));
+    if (err) alert('Не получилось сделать экспорт: ' + err);
+    return;
+  }
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'});
+  if (shareFile(blob, name)) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || !Array.isArray(d.friends) || !Array.isArray(d.folders)) throw new Error('bad');
+    if (!confirm(`В файле ${d.friends.length} чел. Заменить текущие данные этим файлом?\n(Совет: сначала сделай «Экспорт» текущих.)`)) return;
+    S = d; save(true); renderSidebar(); renderMain();
+  } catch { alert('Не получилось прочитать файл — это не экспорт из этой программы.'); }
+});
+
+/* ---------- main pane ---------- */
+function secHTML(s) {
+  return `<div class="sec ${s.collapsed ? 'collapsed' : ''}" data-sec="${s.id}">
+    <div class="sec-h">
+      <button class="icon car" data-act="toggle" title="Свернуть/развернуть">▾</button>
+      <input class="sec-title" data-field="secTitle" value="${esc(s.title)}" placeholder="Название подтемы">
+      <span class="sec-n"></span>
+      <button class="icon" data-act="up" title="Выше">↑</button>
+      <button class="icon" data-act="down" title="Ниже">↓</button>
+      <button class="icon danger" data-act="delSec" title="Удалить подтему">✕</button>
+    </div>
+    <div class="editor"><div class="hl"></div><textarea data-field="secText" placeholder="Пиши здесь…" spellcheck="true">${esc(s.text)}</textarea></div>
+  </div>`;
+}
+function renderMain() {
+  const f = current();
+  if (!f) {
+    main.innerHTML = `<div class="topbar only-mobile-bar"><button class="icon only-mobile" data-act="menu">☰</button></div>
+      <div class="empty"><div><b>Выбери человека слева</b>или нажми ＋, чтобы добавить нового</div></div>`;
+    return;
+  }
+  const folderOpts = [`<option value="">Без папки</option>`, ...S.folders.map(fo => `<option value="${fo.id}" ${fo.id === f.folderId ? 'selected' : ''}>${esc(fo.name)}</option>`), `<option value="__new">+ Новая папка…</option>`].join('');
+  main.innerHTML = `
+    <div class="topbar">
+      <button class="icon only-mobile" data-act="menu" title="Список">☰</button>
+      <div class="find">
+        <span class="muted">🔍</span>
+        <input id="findIn" placeholder="Поиск в заметке (Ctrl+F)" value="${esc(findQ)}" autocomplete="off">
+        <span class="cnt" id="findCnt"></span>
+        <button class="icon" data-act="prev" title="Предыдущее (Shift+Enter)">▲</button>
+        <button class="icon" data-act="next" title="Следующее (Enter)">▼</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="head">
+        <input class="namein" data-field="name" value="${esc(f.name)}" placeholder="Имя">
+        <button class="icon danger" data-act="delFriend" title="Удалить человека">🗑</button>
+      </div>
+      <div class="meta"><span class="muted">Папка</span><select data-field="folder">${folderOpts}</select></div>
+      <div class="tags" id="tags">
+        ${f.tags.map(t => tagChip(t, `<button data-act="rmTag" data-tag="${esc(t)}" title="Убрать">×</button>`)).join('')}
+        <input id="tagIn" list="tagList" placeholder="+ тэг, Enter" autocomplete="off">
+        <datalist id="tagList">${allTags().filter(([t]) => !f.tags.includes(t)).map(([t]) => `<option value="${esc(t)}">`).join('')}</datalist>
+      </div>
+      <div id="secs">${f.sections.map(secHTML).join('')}</div>
+      <button class="addsec" data-act="addSec">＋ Подтема</button>
+      <div class="updated">Изменено: ${new Date(f.updated).toLocaleString('ru-RU')}</div>
+    </div>`;
+  main.querySelectorAll('textarea').forEach(grow);
+  updateHighlights(false);
+}
+function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+window.addEventListener('resize', () => main.querySelectorAll('textarea').forEach(grow));
+
+const secOf = el => { const card = el.closest('.sec'); const f = current(); return card && f ? [card, f.sections.find(s => s.id === card.dataset.sec)] : [null, null]; };
+
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const f = current();
+  const [card, sec] = secOf(b);
+  switch (b.dataset.act) {
+    case 'menu': document.body.classList.add('drawer'); break;
+    case 'next': step(1); break;
+    case 'prev': step(-1); break;
+    case 'delFriend':
+      if (!confirm(`Удалить «${f.name || 'Без имени'}» и все заметки о нём? Это нельзя отменить.`)) break;
+      S.friends = S.friends.filter(x => x.id !== f.id); S.selectedId = null; save(true); renderSidebar(); renderMain(); break;
+    case 'rmTag': f.tags = f.tags.filter(t => t !== b.dataset.tag); touch(f); renderMain(); renderSidebar(); main.querySelector('#tagIn').focus(); break;
+    case 'addSec': {
+      const s = {id: uid(), title: '', text: '', collapsed: false}; f.sections.push(s); touch(f); renderMain();
+      main.querySelector(`[data-sec="${s.id}"] .sec-title`).focus(); break;
+    }
+    case 'toggle': sec.collapsed = !sec.collapsed; card.classList.toggle('collapsed', sec.collapsed); save(); if (!sec.collapsed) grow(card.querySelector('textarea')); break;
+    case 'up': case 'down': {
+      const i = f.sections.indexOf(sec), j = i + (b.dataset.act === 'up' ? -1 : 1);
+      if (j < 0 || j >= f.sections.length) break;
+      [f.sections[i], f.sections[j]] = [f.sections[j], f.sections[i]]; touch(f); renderMain();
+      main.querySelector(`[data-sec="${sec.id}"]`).scrollIntoView({block: 'nearest'}); break;
+    }
+    case 'delSec':
+      if ((sec.text.trim() || sec.title.trim()) && !confirm(`Удалить подтему «${sec.title || 'без названия'}»?`)) break;
+      f.sections = f.sections.filter(s => s !== sec); touch(f); renderMain(); renderSidebarSoon(); break;
+  }
+});
+
+main.addEventListener('input', e => {
+  const t = e.target, f = current(); if (!f) return;
+  if (t.id === 'findIn') { findQ = t.value; curMatch = 0; updateHighlights(true); return; }
+  if (t.id === 'tagIn') { if (e.inputType === 'insertReplacementText' || e.inputType === undefined) addTag(t.value); return; }
+  switch (t.dataset.field) {
+    case 'name': f.name = t.value; touch(f); renderSidebarSoon(); break;
+    case 'secTitle': secOf(t)[1].title = t.value; touch(f); renderSidebarSoon(); break;
+    case 'secText': secOf(t)[1].text = t.value; grow(t); touch(f); updateHighlights(false); renderSidebarSoon(); break;
+  }
+});
+main.addEventListener('change', e => {
+  const t = e.target, f = current();
+  if (t.dataset.field !== 'folder' || !f) return;
+  if (t.value === '__new') {
+    const n = prompt('Название папки:');
+    if (n && n.trim()) { const fo = {id: uid(), name: n.trim(), collapsed: false}; S.folders.push(fo); f.folderId = fo.id; }
+  } else f.folderId = t.value || null;
+  touch(f); renderSidebar(); renderMain();
+});
+main.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t.id === 'findIn') {
+    if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+    if (e.key === 'Escape') { t.value = ''; findQ = ''; updateHighlights(false); }
+  }
+  if (t.id === 'tagIn') {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(t.value); }
+    if (e.key === 'Backspace' && !t.value) { const f = current(); if (f.tags.length) { f.tags.pop(); touch(f); renderMain(); renderSidebar(); main.querySelector('#tagIn').focus(); } }
+  }
+  if (t.classList.contains('namein') && e.key === 'Enter') { e.preventDefault(); main.querySelector('textarea')?.focus(); }
+});
+function addTag(v) {
+  const f = current(); v = v.replace(/,/g, ' ').trim().replace(/\s+/g, ' ');
+  if (!v) return;
+  if (!f.tags.some(t => t.toLowerCase() === v.toLowerCase())) { f.tags.push(v); touch(f); }
+  renderMain(); renderSidebar(); main.querySelector('#tagIn').focus();
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF' && current()) { e.preventDefault(); const i = main.querySelector('#findIn'); i.focus(); i.select(); }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); document.body.classList.add('drawer'); gq.focus(); gq.select(); }
+});
+
+/* ---------- in-note search with highlight ---------- */
+function computeMatches() {
+  const f = current(); const q = findQ.toLowerCase(); const out = [];
+  if (!f || !q) return out;
+  f.sections.forEach(s => {
+    const low = s.text.toLowerCase(); let i = low.indexOf(q);
+    while (i !== -1) { out.push({sec: s.id, s: i, e: i + q.length}); i = low.indexOf(q, i + q.length); }
+  });
+  return out;
+}
+function hlHTML(text, ranges) {
+  let out = '', p = 0;
+  for (const r of ranges) {
+    out += esc(text.slice(p, r.s)) + `<mark${r.g === curMatch ? ' class="cur"' : ''}>` + esc(text.slice(r.s, r.e)) + '</mark>';
+    p = r.e;
+  }
+  return out + esc(text.slice(p)) + ' ';
+}
+function updateHighlights(scroll) {
+  const f = current(); if (!f) return;
+  matches = computeMatches();
+  matches.forEach((m, g) => m.g = g);
+  if (curMatch >= matches.length) curMatch = 0;
+  main.querySelectorAll('.sec').forEach(card => {
+    const s = f.sections.find(x => x.id === card.dataset.sec);
+    const rs = matches.filter(m => m.sec === s.id);
+    card.querySelector('.hl').innerHTML = rs.length ? hlHTML(s.text, rs) : '';
+    card.querySelector('.sec-n').textContent = rs.length || '';
+  });
+  const cnt = main.querySelector('#findCnt');
+  if (cnt) cnt.textContent = findQ ? (matches.length ? `${curMatch + 1}/${matches.length}` : '0') : '';
+  if (scroll && matches.length) {
+    const m = matches[curMatch];
+    const card = main.querySelector(`[data-sec="${m.sec}"]`);
+    const s = f.sections.find(x => x.id === m.sec);
+    if (s.collapsed) { s.collapsed = false; card.classList.remove('collapsed'); grow(card.querySelector('textarea')); save(); }
+    card.querySelector('mark.cur')?.scrollIntoView({block: 'center', behavior: 'smooth'});
+  }
+}
+function step(d) {
+  if (!matches.length) return;
+  curMatch = (curMatch + d + matches.length) % matches.length;
+  updateHighlights(true);
+}
+
+/* ---------- start ---------- */
+// on phones (iPhone web app) hand the file to the system share sheet: «Сохранить в Файлы», Telegram…
+function shareFile(blob, name) {
+  if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || !navigator.canShare) return false;
+  const file = new File([blob], name, {type: 'application/json'});
+  if (!navigator.canShare({files: [file]})) return false;
+  navigator.share({files: [file], title: name}).catch(() => {});
+  return true;
+}
+
+renderSidebar(); renderMain();
+// offline support for the web version (not inside the Android app)
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
+setStatus(load() ? 'Сохранено' : '');
+if (!load()) save(true);
+})();
+</script>
+</body>
+</html>
