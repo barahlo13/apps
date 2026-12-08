@@ -29,11 +29,19 @@ input,select,textarea{font:inherit;color:inherit}
 .icon{min-width:36px;height:36px;border-radius:10px;display:inline-grid;place-items:center;color:var(--muted);font-size:18px}
 .icon:hover{background:var(--panel2);color:var(--text)}
 
-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-header .t{flex:1}
+header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+header .t{flex:1;min-width:0}
 header h1{margin:0;font-size:22px}
 header .d{font-size:13px;color:var(--muted)}
-.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;background:rgba(124,156,255,.18);color:var(--accent);margin-left:6px;vertical-align:1px}
+.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;background:rgba(124,156,255,.18);color:var(--accent);margin:2px 0 0 6px;vertical-align:1px}
+
+.scheds{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.scheds::-webkit-scrollbar{display:none}
+.chip{--h:220;flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:hsl(var(--h) 70% 62%)}
+.chip.on{color:var(--text);border-color:hsl(var(--h) 60% 55%);background:hsl(var(--h) 40% 30% / .35)}
+.chip.all.on{border-color:var(--accent);background:rgba(124,156,255,.15)}
+.chip.plus{padding:6px 11px}
 
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px}
 .days button{padding:8px 0 6px;border-radius:10px;text-align:center;color:var(--muted);position:relative;border:1px solid transparent}
@@ -55,8 +63,10 @@ header .d{font-size:13px;color:var(--muted)}
 .now .v{font-size:17px;font-weight:600;margin-top:2px}
 .now .s{font-size:13px;color:var(--muted)}
 
-.lesson{display:flex;gap:12px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;position:relative;overflow:hidden}
+.lesson{--h:220;display:flex;gap:12px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;position:relative;overflow:hidden}
+.lesson.tinted{border-left:4px solid hsl(var(--h) 65% 58%)}
 .lesson:hover{border-color:#3d4453}
+.lesson.tinted:hover{border-left-color:hsl(var(--h) 65% 58%)}
 .lesson .num{width:22px;height:22px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none;margin-top:1px}
 .lesson .time{width:50px;flex:none;font-variant-numeric:tabular-nums}
 .lesson .time b{display:block;font-size:15px}
@@ -65,29 +75,35 @@ header .d{font-size:13px;color:var(--muted)}
 .lesson .title{font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .lesson .sub{font-size:13px;color:var(--muted);margin-top:1px}
 .lesson .note{font-size:13px;margin-top:5px;white-space:pre-wrap;color:#c3c8d2;overflow-wrap:anywhere}
-.lesson .wk{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;height:fit-content;flex:none}
+.lesson .tags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+.lesson .wk,.lesson .src{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;white-space:nowrap}
+.lesson .src{color:hsl(var(--h) 70% 72%);border-color:hsl(var(--h) 40% 40% / .6)}
+.lesson .bell{position:absolute;right:8px;bottom:6px;font-size:11px;opacity:.5}
 .lesson.past{opacity:.5}
 .lesson.cur{border-color:var(--accent);background:linear-gradient(0deg,rgba(124,156,255,.08),rgba(124,156,255,.08)),var(--panel)}
+.lesson.cur.tinted{border-left-color:hsl(var(--h) 65% 58%)}
 .lesson .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
 .gap{font-size:12px;color:var(--muted);text-align:center;padding:5px 0;min-height:8px}
 .gap.big{color:var(--accent2)}
+.gap.overlap{color:#ffb86b}
 .nolessons{text-align:center;color:var(--muted);padding:34px 10px;border:1px dashed var(--line);border-radius:14px}
 .add{width:100%;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
 .add:hover{color:var(--text);border-color:#3d4453}
 
-/* welcome */
+/* welcome / kind picker */
 .welcome{text-align:center;padding:30px 10px}
 .welcome h2{margin:0 0 6px}
-.welcome .opts{display:grid;gap:10px;margin-top:18px}
-.welcome .opts button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left}
-.welcome .opts button:hover{border-color:var(--accent)}
-.welcome .opts b{display:block}
+.kinds{display:grid;gap:10px;margin-top:18px;text-align:left}
+.kinds button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kinds button:hover,.kinds button.on{border-color:var(--accent)}
+.kinds b{display:block}
 
 /* dialogs */
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:0;width:min(480px,calc(100vw - 20px));max-height:calc(100vh - 40px)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 .dlg{padding:16px;display:grid;gap:12px}
 .dlg h3{margin:0;font-size:18px}
+.dlg h4{margin:6px 0 0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .f{display:grid;gap:4px}
 .f[hidden]{display:none}
 .f label{font-size:12.5px;color:var(--muted)}
@@ -95,18 +111,29 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--accent)}
 .f textarea{resize:vertical;min-height:60px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
 .acts .sp{flex:1}
 .check{display:flex;gap:10px;align-items:center}
 .check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .bells{display:grid;gap:6px}
-.bell{display:grid;grid-template-columns:22px 1fr 1fr 36px;gap:6px;align-items:center}
-.bell input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+.bellrow{display:grid;grid-template-columns:22px 1fr 1fr 36px;gap:6px;align-items:center}
+.bellrow input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
 .hr{height:1px;background:var(--line);margin:2px 0}
 .days-pick{display:flex;flex-wrap:wrap;gap:6px}
+.days-pick label{display:flex;gap:5px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--text);font-size:14px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:28px;height:28px;border-radius:50%;border:2px solid transparent}
+.colors button.on{border-color:#fff}
+.note-s{font-size:12.5px;color:var(--muted)}
+.ok{color:var(--accent2)}
+
+#toast{position:fixed;left:50%;bottom:calc(16px + var(--sab));transform:translate(-50%,150%);transition:transform .25s;background:#262b35;border:1px solid var(--accent);border-radius:14px;padding:12px 16px;width:min(420px,calc(100vw - 24px));z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{transform:translate(-50%,0)}
+#toast b{display:block}
+#toast span{font-size:13px;color:var(--muted)}
+
 /* iPhone zooms into any field with text smaller than 16px — keep fields at 16px on touch screens */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
-.days-pick label{display:flex;gap:5px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--text);font-size:14px}
 </style>
 </head>
 <body>
@@ -115,6 +142,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <dialog id="editDlg"><form class="dlg" id="editForm" method="dialog"></form></dialog>
 <dialog id="setDlg"><div class="dlg" id="setBody"></div></dialog>
 <dialog id="dayDlg"><div class="dlg" id="dayBody"></div></dialog>
+<dialog id="newDlg"><div class="dlg" id="newBody"></div></dialog>
+<div id="toast"></div>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <datalist id="titles"></datalist>
 
@@ -132,6 +161,15 @@ const PRESETS = {
   school: [['08:30','09:15'],['09:25','10:10'],['10:30','11:15'],['11:35','12:20'],['12:30','13:15'],['13:25','14:10'],['14:20','15:05'],['15:15','16:00']],
   uni: [['08:30','10:00'],['10:10','11:40'],['11:50','13:20'],['13:50','15:20'],['15:30','17:00'],['17:10','18:40'],['18:50','20:20']]
 };
+// wording per kind of schedule
+const KINDS = {
+  school: {label: '🏫 Школа', hint: 'уроки по 45 минут, готовая сетка звонков', name: 'Школа', one: 'урок', few: 'урока', many: 'уроков', neu: 'Новый урок', add: 'Добавить урок', ph: 'Например, Алгебра', room: 'Кабинет', roomPre: 'каб. ', who: 'Учитель', note: 'Домашка, что взять…', first: 'Добавь первый урок ↓', dur: 45},
+  uni: {label: '🎓 Вуз / колледж', hint: 'пары по 90 минут, можно 1-я / 2-я неделя', name: 'Пары', one: 'пара', few: 'пары', many: 'пар', neu: 'Новая пара', add: 'Добавить пару', ph: 'Например, Матанализ', room: 'Аудитория', roomPre: 'ауд. ', who: 'Преподаватель', note: 'Тип пары, домашка…', first: 'Добавь первую пару ↓', dur: 90},
+  life: {label: '🗓 Повседневное', hint: 'тренировки, кружки, работа, приём лекарств — любое время', name: 'Дела', one: 'дело', few: 'дела', many: 'дел', neu: 'Новое дело', add: 'Добавить дело', ph: 'Например, Тренировка', room: 'Место', roomPre: '', who: 'С кем', note: 'Что взять, детали…', first: 'Добавь первое дело ↓', dur: 60},
+  mixed: {one: 'занятие', few: 'занятия', many: 'занятий', add: 'Добавить', first: 'Пусто'}
+};
+const HUES = [220, 150, 30, 330, 270, 190, 0, 90];
+const OFFSETS = [[0, 'В момент начала'], [30, 'За 30 секунд'], [60, 'За 1 минуту'], [120, 'За 2 минуты'], [300, 'За 5 минут'], [600, 'За 10 минут'], [900, 'За 15 минут']];
 
 /* ---------- time helpers ---------- */
 const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
@@ -142,171 +180,235 @@ const dateOnly = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const mondayOf = d => { const x = dateOnly(d); x.setDate(x.getDate() - (dow(x) - 1)); return x; };
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-function weekNo(date) {
-  if (!S.twoWeek || !S.refMonday) return 0;
-  const diff = Math.round((mondayOf(date) - parseYmd(S.refMonday)) / (7 * 864e5));
+function weekNo(sch, date) {
+  if (!sch.twoWeek || !sch.refMonday) return 0;
+  const diff = Math.round((mondayOf(date) - parseYmd(sch.refMonday)) / (7 * 864e5));
   return ((diff % 2) + 2) % 2 === 0 ? 1 : 2;
 }
 function dateForDay(day, base) { const m = mondayOf(base); m.setDate(m.getDate() + day - 1); return m; }
+const offsetText = s => s <= 0 ? 'Начинается' : s < 60 ? `Через ${s} сек` : `Через ${Math.round(s / 60)} мин`;
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
 
 /* ---------- data ---------- */
-function blank() { return {days: {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}, bells: [], twoWeek: false, refMonday: null, defDur: 45, setup: false}; }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) return d; } catch {} return null; }
-let S = load() || blank();
+const emptyDays = () => ({1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []});
+function newSchedule(kind, name) {
+  const used = (S && S.schedules || []).map(s => s.hue);
+  return {id: uid(), name: name || KINDS[kind].name, kind, hue: HUES.find(h => !used.includes(h)) ?? HUES[used.length % HUES.length],
+    days: emptyDays(), bells: PRESETS[kind] ? PRESETS[kind].map(x => [...x]) : [], twoWeek: false, refMonday: null,
+    defDur: KINDS[kind].dur, notify: true, widget: true};
+}
+const blank = () => ({v: 2, schedules: [], active: 'all', offset: 30});
+// converts the one-schedule format of the first version
+function migrate(d) {
+  if (!d) return null;
+  if (d.v === 2 && Array.isArray(d.schedules)) return d;
+  if (d.days) {
+    if (!d.setup) return blank();
+    const sch = {id: uid(), name: 'Учёба', kind: d.defDur >= 90 ? 'uni' : 'school', hue: 220, days: d.days, bells: d.bells || [],
+      twoWeek: !!d.twoWeek, refMonday: d.refMonday || null, defDur: d.defDur || 45, notify: true, widget: true};
+    return {v: 2, schedules: [sch], active: sch.id, offset: 30};
+  }
+  return null;
+}
+let S = null;
+try { S = migrate(JSON.parse(localStorage.getItem(KEY))); } catch {}
+S = S || blank();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { alert('Не получилось сохранить!'); }
-  pushWidget();
+  pushNative();
 }
-// hands a compact copy to the Android home-screen widget (see ScheduleWidget.java)
-function pushWidget() {
+const subText = (l, sch) => [l.room && (KINDS[sch.kind].roomPre + l.room), l.teacher].filter(Boolean).join(' · ');
+// hands a compact copy to Android: home-screen widget + reminders (ScheduleWidget.java, Reminders.java)
+function pushNative() {
   if (!window.AndroidWidget) return;
-  const days = {};
-  for (let d = 1; d <= 7; d++) days[d] = S.days[d].map(l => ({s: l.start, e: l.end, t: l.title, r: [l.room && 'каб. ' + l.room, l.teacher].filter(Boolean).join(' · '), w: l.week || 0}));
-  try { window.AndroidWidget.update(JSON.stringify({twoWeek: !!S.twoWeek, refMonday: S.refMonday || '', days})); } catch {}
+  const out = {offset: S.offset, schedules: S.schedules.map(s => {
+    const days = {};
+    for (let d = 1; d <= 7; d++) days[d] = s.days[d].map(l => ({s: l.start, e: l.end, t: l.title, r: subText(l, s), w: l.week || 0}));
+    return {name: s.name, twoWeek: !!s.twoWeek, refMonday: s.refMonday || '', notify: !!s.notify, widget: s.widget !== false, days};
+  })};
+  try { window.AndroidWidget.update(JSON.stringify(out)); } catch {}
 }
-const sortDay = d => S.days[d].sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end));
-const lessonsFor = (day, week) => S.days[day].filter(l => !S.twoWeek || !l.week || !week || l.week === week);
+const schById = id => S.schedules.find(s => s.id === id);
+const cur = () => S.active === 'all' ? null : schById(S.active) || null;
+const visible = () => cur() ? [cur()] : S.schedules;
+function viewKind() { const v = visible(); return v.length && v.every(s => s.kind === v[0].kind) ? v[0].kind : 'mixed'; }
+const sortDay = (sch, d) => sch.days[d].sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end));
+// lessons of a day across the visible schedules, taking each schedule's 1st/2nd week into account
+function itemsFor(day, date, scheds = visible()) {
+  return scheds.flatMap(sch => {
+    const wk = weekNo(sch, date);
+    return sch.days[day].filter(l => !sch.twoWeek || !l.week || l.week === wk).map(l => ({l, sch}));
+  }).sort((a, b) => toMin(a.l.start) - toMin(b.l.start) || toMin(a.l.end) - toMin(b.l.end));
+}
+if (S.active !== 'all' && !cur()) S.active = 'all';
+if (S.schedules.length === 1) S.active = S.schedules[0].id;
 
 /* ---------- view state ---------- */
 const today = () => dow(new Date());
 let selDay = today();
-let selWeek = weekNo(new Date()) || 1;
+let weekOff = 0; // 0 = this week, 1 = next week
+const baseDate = () => new Date(Date.now() + weekOff * 7 * 864e5);
+const selDate = () => dateForDay(selDay, baseDate());
 
 /* ---------- render ---------- */
-function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
 function render() {
-  if (!S.setup) return renderWelcome();
+  if (!S.schedules.length) return renderWelcome();
   const now = new Date();
-  const tWeek = weekNo(now);
-  const dateStr = now.toLocaleDateString('ru-RU', {weekday: 'long', day: 'numeric', month: 'long'});
-  const showWeek = S.twoWeek ? selWeek : 0;
-  const list = lessonsFor(selDay, showWeek);
-  const isToday = selDay === today() && (!S.twoWeek || selWeek === tWeek);
+  const K = KINDS[viewKind()];
+  const multi = S.schedules.length > 1;
+  const showSrc = multi && S.active === 'all';
+  const list = itemsFor(selDay, selDate());
+  const isToday = weekOff === 0 && selDay === today();
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const baseDate = S.twoWeek && selWeek !== tWeek ? new Date(Date.now() + 7 * 864e5) : now;
+  const tw = visible().filter(s => s.twoWeek);
 
   let html = `<header>
-    <div class="t"><h1>Расписание</h1><div class="d">${esc(dateStr)}${S.twoWeek ? `<span class="badge">${tWeek}-я неделя</span>` : ''}</div></div>
+    <div class="t"><h1>Расписание</h1><div class="d">${esc(now.toLocaleDateString('ru-RU', {weekday: 'long', day: 'numeric', month: 'long'}))}${
+      tw.map(s => `<span class="badge">${tw.length > 1 || showSrc ? esc(s.name) + ': ' : ''}${weekNo(s, now)}-я неделя</span>`).join('')}</div></div>
     <button class="icon" data-act="settings" title="Настройки">⚙</button>
   </header>`;
 
-  if (S.twoWeek) html += `<div class="seg">${[1, 2].map(w => `<button class="${selWeek === w ? 'on' : ''}" data-week="${w}">${w}-я неделя${w === tWeek ? ' · сейчас' : ''}</button>`).join('')}</div>`;
+  html += `<div class="scheds">${multi ? `<button class="chip all ${S.active === 'all' ? 'on' : ''}" data-sch="all">Все</button>` : ''}${
+    S.schedules.map(s => `<button class="chip ${S.active === s.id ? 'on' : ''}" style="--h:${s.hue}" data-sch="${s.id}"><span class="dot"></span>${esc(s.name)}</button>`).join('')}
+    <button class="chip plus" data-act="newSched" title="Новое расписание">＋</button></div>`;
+
+  if (tw.length) {
+    const lbl = o => { const d = new Date(Date.now() + o * 7 * 864e5); return tw.length === 1 ? ` (${weekNo(tw[0], d)}-я)` : ''; };
+    html += `<div class="seg"><button class="${weekOff === 0 ? 'on' : ''}" data-week="0">Эта неделя${lbl(0)}</button><button class="${weekOff === 1 ? 'on' : ''}" data-week="1">Следующая${lbl(1)}</button></div>`;
+  }
 
   html += `<nav class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => {
-    const has = lessonsFor(d, showWeek).length > 0;
-    const isT = d === today() && (!S.twoWeek || selWeek === tWeek);
-    return `<button class="${d === selDay ? 'sel' : ''} ${isT ? 'today' : ''}" data-day="${d}">
-      ${has ? '<span class="dot"></span>' : ''}<b>${DAY_SHORT[d]}</b><small>${dateForDay(d, baseDate).getDate()}</small></button>`;
+    const dt = dateForDay(d, baseDate());
+    const has = itemsFor(d, dt).length > 0;
+    return `<button class="${d === selDay ? 'sel' : ''} ${weekOff === 0 && d === today() ? 'today' : ''}" data-day="${d}">
+      ${has ? '<span class="dot"></span>' : ''}<b>${DAY_SHORT[d]}</b><small>${dt.getDate()}</small></button>`;
   }).join('')}</nav>`;
 
   if (isToday && list.length) html += nowCard(list, nowMin);
 
   html += `<div class="dayhead"><h2>${DAY_FULL[selDay]}</h2>
-    ${list.length ? `<span class="muted" style="font-size:13px;margin-right:6px">${list.length} ${plural(list.length, 'урок', 'урока', 'уроков')}</span>` : ''}
-    <button class="icon" data-act="dayMenu" title="Копировать / очистить день">⋯</button></div>`;
+    ${list.length ? `<span class="muted" style="font-size:13px;margin-right:6px">${list.length} ${plural(list.length, K.one, K.few, K.many)}</span>` : ''}
+    ${cur() ? '<button class="icon" data-act="dayMenu" title="Копировать / очистить день">⋯</button>' : ''}</div>`;
 
-  if (!list.length) html += `<div class="nolessons">Пусто. ${selDay >= 6 ? 'Выходной? 😴' : 'Добавь первый урок ↓'}</div>`;
-  list.forEach((l, i) => {
+  if (!list.length) html += `<div class="nolessons">Пусто. ${selDay >= 6 && viewKind() !== 'life' ? 'Выходной? 😴' : (K.first || '')}</div>`;
+  list.forEach(({l, sch}, i) => {
     if (i > 0) {
-      const g = toMin(l.start) - toMin(list[i - 1].end);
-      html += g > 0 ? `<div class="gap ${g >= 30 ? 'big' : ''}">${g >= 30 ? 'большая перемена' : 'перемена'} · ${dur(g)}</div>` : `<div class="gap"></div>`;
+      const g = toMin(l.start) - toMin(list[i - 1].l.end);
+      html += g > 0 ? `<div class="gap ${g >= 30 ? 'big' : ''}">${viewKind() === 'life' || viewKind() === 'mixed' ? 'свободно' : g >= 30 ? 'большая перемена' : 'перемена'} · ${dur(g)}</div>`
+        : g < 0 ? `<div class="gap overlap">пересекается по времени</div>` : `<div class="gap"></div>`;
     }
-    let cls = '', bar = '';
+    let cls = showSrc ? 'tinted' : '', bar = '';
     if (isToday) {
       const s = toMin(l.start), e = toMin(l.end);
-      if (nowMin >= e) cls = 'past';
-      else if (nowMin >= s) { cls = 'cur'; bar = `<div class="bar" style="width:${Math.round((nowMin - s) / Math.max(1, e - s) * 100)}%"></div>`; }
+      if (nowMin >= e) cls += ' past';
+      else if (nowMin >= s) { cls += ' cur'; bar = `<div class="bar" style="width:${Math.round((nowMin - s) / Math.max(1, e - s) * 100)}%"></div>`; }
     }
-    const sub = [l.room && `каб. ${l.room}`, l.teacher].filter(Boolean).map(esc).join(' · ');
-    html += `<div class="lesson ${cls}" data-id="${l.id}">
+    const sub = esc(subText(l, sch));
+    const tags = (showSrc ? `<span class="src">${esc(sch.name)}</span>` : '') + (sch.twoWeek && l.week ? `<span class="wk">${l.week}-я нед.</span>` : '');
+    html += `<div class="lesson ${cls}" style="--h:${sch.hue}" data-id="${l.id}" data-s="${sch.id}">
       <div class="num">${i + 1}</div>
       <div class="time"><b>${esc(l.start)}</b><span>${esc(l.end)}</span></div>
       <div class="body"><div class="title">${esc(l.title) || '<span class="muted">Без названия</span>'}</div>
         ${sub ? `<div class="sub">${sub}</div>` : ''}${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}</div>
-      ${S.twoWeek && l.week ? `<span class="wk">${l.week}-я нед.</span>` : ''}
+      ${tags ? `<div class="tags">${tags}</div>` : ''}
+      ${sch.notify ? '<span class="bell" title="Будет напоминание">🔔</span>' : ''}
       ${bar}
     </div>`;
   });
-  html += `<button class="add" data-act="add">＋ Добавить урок</button>`;
+  html += `<button class="add" data-act="add">＋ ${K.add}</button>`;
   app.innerHTML = html;
 }
 function nowCard(list, nowMin) {
-  const cur = list.find(l => nowMin >= toMin(l.start) && nowMin < toMin(l.end));
-  const next = list.find(l => toMin(l.start) > nowMin);
+  const cur = list.find(({l}) => nowMin >= toMin(l.start) && nowMin < toMin(l.end));
+  const next = list.find(({l}) => toMin(l.start) > nowMin);
+  const nm = x => x.l.title || 'Без названия';
   let k, v, s;
   if (cur) {
-    k = 'Сейчас'; v = cur.title || 'Без названия';
-    s = `до конца ${dur(toMin(cur.end) - nowMin)}` + (next ? ` · дальше ${esc(next.title)} в ${next.start}` : ' · это последний');
+    k = 'Сейчас'; v = nm(cur);
+    s = `до конца ${dur(toMin(cur.l.end) - nowMin)}` + (next ? ` · дальше ${esc(nm(next))} в ${next.l.start}` : ' · это последнее на сегодня');
   } else if (next) {
-    k = nowMin < toMin(list[0].start) ? 'Первый урок' : 'Перемена';
-    v = next.title || 'Без названия';
-    s = `через ${dur(toMin(next.start) - nowMin)}, в ${next.start}${next.room ? ' · каб. ' + esc(next.room) : ''}`;
-  } else { k = 'На сегодня'; v = 'Всё! 🎉'; s = `последний урок закончился в ${list[list.length - 1].end}`; }
+    k = nowMin < toMin(list[0].l.start) ? 'Первое на сегодня' : 'Следующее';
+    v = nm(next);
+    const where = subText(next.l, next.sch);
+    s = `через ${dur(toMin(next.l.start) - nowMin)}, в ${next.l.start}${where ? ' · ' + esc(where) : ''}`;
+  } else { k = 'На сегодня'; v = 'Всё! 🎉'; s = `последнее закончилось в ${list[list.length - 1].l.end}`; }
   return `<div class="now"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${s}</div></div>`;
 }
+const kindButtons = sel => Object.entries(KINDS).filter(([k]) => k !== 'mixed').map(([k, v]) =>
+  `<button data-kind="${k}" class="${sel === k ? 'on' : ''}"><b>${v.label}</b><span class="muted">${v.hint}</span></button>`).join('');
 function renderWelcome() {
   app.innerHTML = `<div class="welcome">
-    <h2>Расписание</h2><div class="muted">Выбери, с чего начать — потом всё можно поменять в настройках ⚙</div>
-    <div class="opts">
-      <button data-preset="school"><b>🏫 Школа</b><span class="muted">уроки по 45 минут, готовая сетка звонков</span></button>
-      <button data-preset="uni"><b>🎓 Вуз / колледж</b><span class="muted">пары по 90 минут, можно включить 1-ю / 2-ю неделю</span></button>
-      <button data-preset="none"><b>✍ С нуля</b><span class="muted">без сетки звонков, всё время вписываю сам</span></button>
-    </div></div>`;
+    <h2>Расписание</h2><div class="muted">С чего начнём? Потом можно добавить ещё расписаний — кнопкой ＋</div>
+    <div class="kinds">${kindButtons()}</div></div>`;
+}
+function createSchedule(kind, name) {
+  const sch = newSchedule(kind, name);
+  S.schedules.push(sch); S.active = sch.id; save(); render();
+  askNotifyOnce();
 }
 
 /* ---------- edit lesson ---------- */
-let editing = null;
+let editing = null, editSch = null;
 const form = $('#editForm');
-function openEdit(l) {
-  editing = l;
-  const list = lessonsFor(selDay, S.twoWeek ? selWeek : 0);
+function openEdit(l, sch, keep) {
+  editing = l; editSch = sch;
+  const K = KINDS[sch.kind];
+  const wk = weekNo(sch, selDate());
+  const list = itemsFor(selDay, selDate(), [sch]).map(x => x.l);
   let start = l?.start, end = l?.end, slot = -1;
   if (!l) {
-    // suggest the next free bell, or 10 minutes after the last lesson
+    // suggest the next free bell, or 10 minutes after the last item of the day
     const last = list[list.length - 1];
-    slot = S.bells.findIndex(b => !last || toMin(b[0]) >= toMin(last.end));
-    if (slot >= 0) [start, end] = S.bells[slot];
-    else { start = last ? fromMin(toMin(last.end) + 10) : '08:30'; end = fromMin(toMin(start) + S.defDur); }
-  } else slot = S.bells.findIndex(b => b[0] === l.start && b[1] === l.end);
-  const titles = new Set(); Object.values(S.days).flat().forEach(x => x.title && titles.add(x.title));
+    slot = sch.bells.findIndex(b => !last || toMin(b[0]) >= toMin(last.end));
+    if (slot >= 0) [start, end] = sch.bells[slot];
+    else { start = last ? fromMin(toMin(last.end) + 10) : (sch.kind === 'life' ? '18:00' : '08:30'); end = fromMin(toMin(start) + sch.defDur); }
+  } else slot = sch.bells.findIndex(b => b[0] === l.start && b[1] === l.end);
+  const v = Object.assign({title: l?.title, room: l?.room, teacher: l?.teacher, note: l?.note, week: l ? l.week || 0 : 0}, keep || {});
+  const titles = new Set(); Object.values(sch.days).flat().forEach(x => x.title && titles.add(x.title));
   $('#titles').innerHTML = [...titles].sort((a, b) => a.localeCompare(b, 'ru')).map(t => `<option value="${esc(t)}">`).join('');
   form.innerHTML = `
-    <h3>${l ? 'Урок' : 'Новый урок'} · ${DAY_FULL[selDay]}${S.twoWeek ? `, ${selWeek}-я нед.` : ''}</h3>
-    <div class="f"><label>Название</label><input name="title" list="titles" value="${esc(l?.title)}" placeholder="Например, Алгебра" autocomplete="off"></div>
-    ${S.bells.length ? `<div class="f"><label>Звонок</label><select name="slot"><option value="">— своё время —</option>${S.bells.map((b, i) => `<option value="${i}" ${slot === i ? 'selected' : ''}>${i + 1}. ${b[0]}–${b[1]}</option>`).join('')}</select></div>` : ''}
+    <h3>${l ? esc(l.title || K.one) : K.neu} · ${DAY_FULL[selDay]}${sch.twoWeek ? `, ${wk}-я нед.` : ''}</h3>
+    ${!l && S.active === 'all' && S.schedules.length > 1 ? `<div class="f"><label>В какое расписание</label><select name="sched">${
+      S.schedules.map(s => `<option value="${s.id}" ${s === sch ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
+    <div class="f"><label>Название</label><input name="title" list="titles" value="${esc(v.title)}" placeholder="${K.ph}" autocomplete="off"></div>
+    ${sch.bells.length ? `<div class="f"><label>Звонок</label><select name="slot"><option value="">— своё время —</option>${sch.bells.map((b, i) => `<option value="${i}" ${slot === i ? 'selected' : ''}>${i + 1}. ${b[0]}–${b[1]}</option>`).join('')}</select></div>` : ''}
     <div class="row2">
       <div class="f"><label>Начало</label><input name="start" type="time" value="${esc(start)}" required></div>
       <div class="f"><label>Конец</label><input name="end" type="time" value="${esc(end)}" required></div>
     </div>
     <div class="row2">
-      <div class="f"><label>Кабинет / аудитория</label><input name="room" value="${esc(l?.room)}" autocomplete="off"></div>
-      <div class="f"><label>Учитель</label><input name="teacher" value="${esc(l?.teacher)}" autocomplete="off"></div>
+      <div class="f"><label>${K.room}</label><input name="room" value="${esc(v.room)}" autocomplete="off"></div>
+      <div class="f"><label>${K.who}</label><input name="teacher" value="${esc(v.teacher)}" autocomplete="off"></div>
     </div>
-    ${S.twoWeek ? `<div class="f"><label>Когда</label><select name="week">
+    ${sch.twoWeek ? `<div class="f"><label>Когда</label><select name="week">
       <option value="0">Каждую неделю</option>
-      <option value="1" ${l?.week === 1 ? 'selected' : ''}>Только 1-я неделя</option>
-      <option value="2" ${l?.week === 2 ? 'selected' : ''}>Только 2-я неделя</option></select></div>` : ''}
-    <div class="f"><label>Заметка</label><textarea name="note" placeholder="Домашка, тип пары, что взять…">${esc(l?.note)}</textarea></div>
+      <option value="1" ${v.week === 1 ? 'selected' : ''}>Только 1-я неделя</option>
+      <option value="2" ${v.week === 2 ? 'selected' : ''}>Только 2-я неделя</option></select></div>` : ''}
+    <div class="f"><label>Заметка</label><textarea name="note" placeholder="${K.note}">${esc(v.note)}</textarea></div>
     <div class="acts">
       ${l ? '<button type="button" class="btn danger" data-act="delLesson">Удалить</button>' : ''}<span class="sp"></span>
       <button type="button" class="btn" data-act="close">Отмена</button>
       <button type="submit" class="btn primary">Сохранить</button>
     </div>`;
-  $('#editDlg').showModal();
-  if (!l) setTimeout(() => form.elements.title.focus(), 50);
+  if (!$('#editDlg').open) $('#editDlg').showModal();
+  if (!l && !keep) setTimeout(() => form.elements.title.focus(), 50);
 }
 form.addEventListener('change', e => {
-  const t = e.target, el = form.elements;
-  if (t.name === 'slot' && t.value !== '') { const b = S.bells[+t.value]; el.start.value = b[0]; el.end.value = b[1]; }
+  const t = e.target, el = form.elements, sch = editSch;
+  if (t.name === 'sched') {
+    const keep = {title: el.title.value, room: el.room.value, teacher: el.teacher.value, note: el.note.value};
+    return openEdit(null, schById(t.value), keep);
+  }
+  if (t.name === 'slot' && t.value !== '') { const b = sch.bells[+t.value]; el.start.value = b[0]; el.end.value = b[1]; }
   if (t.name === 'start' && t.value) {
-    const bi = S.bells.findIndex(b => b[0] === t.value);
-    if (bi >= 0) { el.end.value = S.bells[bi][1]; if (el.slot) el.slot.value = bi; }
-    else { el.end.value = fromMin(toMin(t.value) + S.defDur); if (el.slot) el.slot.value = ''; }
+    const bi = sch.bells.findIndex(b => b[0] === t.value);
+    if (bi >= 0) { el.end.value = sch.bells[bi][1]; if (el.slot) el.slot.value = bi; }
+    else { el.end.value = fromMin(toMin(t.value) + sch.defDur); if (el.slot) el.slot.value = ''; }
   }
   if (t.name === 'end' && el.slot) el.slot.value = '';
   if (t.name === 'title' && !editing) {
-    // the same subject was entered before: reuse its room and teacher
-    const prev = Object.values(S.days).flat().find(x => x.title === t.value);
+    // the same thing was entered before: reuse its place and person
+    const prev = Object.values(sch.days).flat().find(x => x.title === t.value);
     if (prev) { if (!el.room.value) el.room.value = prev.room || ''; if (!el.teacher.value) el.teacher.value = prev.teacher || ''; }
   }
 });
@@ -314,25 +416,27 @@ form.addEventListener('submit', e => {
   e.preventDefault();
   const v = Object.fromEntries(new FormData(form));
   if (!v.start || !v.end) return;
-  if (toMin(v.end) <= toMin(v.start)) { alert('Конец урока должен быть позже начала.'); return; }
-  const data = {title: v.title.trim(), start: v.start, end: v.end, room: v.room.trim(), teacher: v.teacher.trim(), note: v.note.trim(), week: S.twoWeek ? +v.week : (editing?.week || 0)};
-  if (editing) Object.assign(editing, data); else S.days[selDay].push({id: uid(), ...data});
-  sortDay(selDay); save(); $('#editDlg').close(); render();
+  if (toMin(v.end) <= toMin(v.start)) { alert('Конец должен быть позже начала.'); return; }
+  const sch = editSch;
+  const data = {title: v.title.trim(), start: v.start, end: v.end, room: v.room.trim(), teacher: v.teacher.trim(), note: v.note.trim(), week: sch.twoWeek ? +v.week : (editing?.week || 0)};
+  if (editing) Object.assign(editing, data); else sch.days[selDay].push({id: uid(), ...data});
+  sortDay(sch, selDay); save(); $('#editDlg').close(); render();
 });
 form.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'close') $('#editDlg').close();
-  if (b.dataset.act === 'delLesson' && confirm(`Удалить «${editing.title || 'урок'}»?`)) {
-    S.days[selDay] = S.days[selDay].filter(x => x !== editing); save(); $('#editDlg').close(); render();
+  if (b.dataset.act === 'delLesson' && confirm(`Удалить «${editing.title || KINDS[editSch.kind].one}»?`)) {
+    editSch.days[selDay] = editSch.days[selDay].filter(x => x !== editing); save(); $('#editDlg').close(); render();
   }
 });
 
-/* ---------- day actions ---------- */
+/* ---------- day actions (one schedule) ---------- */
 function openDayMenu() {
-  const n = lessonsFor(selDay, S.twoWeek ? selWeek : 0).length;
+  const sch = cur(); if (!sch) return;
+  const n = itemsFor(selDay, selDate(), [sch]).length;
   $('#dayBody').innerHTML = `
-    <h3>${DAY_FULL[selDay]}${S.twoWeek ? `, ${selWeek}-я неделя` : ''}</h3>
-    <div class="f"><label>Скопировать уроки этого дня в:</label>
+    <h3>${DAY_FULL[selDay]}${sch.twoWeek ? `, ${weekNo(sch, selDate())}-я неделя` : ''} · ${esc(sch.name)}</h3>
+    <div class="f"><label>Скопировать этот день в:</label>
       <div class="days-pick">${[1, 2, 3, 4, 5, 6, 7].filter(d => d !== selDay).map(d => `<label><input type="checkbox" value="${d}">${DAY_SHORT[d]}</label>`).join('')}</div></div>
     <div class="check"><input type="checkbox" id="cpReplace" checked><label for="cpReplace">Заменить то, что там уже записано</label></div>
     <div class="acts">
@@ -344,83 +448,198 @@ function openDayMenu() {
 }
 $('#dayBody').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const src = lessonsFor(selDay, S.twoWeek ? selWeek : 0);
+  const sch = cur(); const date = selDate();
+  const src = itemsFor(selDay, date, [sch]).map(x => x.l);
   if (b.dataset.act === 'close') $('#dayDlg').close();
   if (b.dataset.act === 'copy') {
     const targets = [...$('#dayBody').querySelectorAll('.days-pick input:checked')].map(x => +x.value);
     if (!targets.length) return alert('Отметь дни, куда копировать.');
-    const replace = $('#cpReplace').checked;
     targets.forEach(d => {
-      if (replace) { const gone = new Set(lessonsFor(d, S.twoWeek ? selWeek : 0).map(l => l.id)); S.days[d] = S.days[d].filter(l => !gone.has(l.id)); }
-      src.forEach(l => S.days[d].push({...l, id: uid()}));
-      sortDay(d);
+      if ($('#cpReplace').checked) { const gone = new Set(itemsFor(d, dateForDay(d, date), [sch]).map(x => x.l.id)); sch.days[d] = sch.days[d].filter(l => !gone.has(l.id)); }
+      src.forEach(l => sch.days[d].push({...l, id: uid()}));
+      sortDay(sch, d);
     });
     save(); $('#dayDlg').close(); render();
   }
-  if (b.dataset.act === 'clearDay' && confirm(`Удалить все уроки (${src.length}) — ${DAY_FULL[selDay].toLowerCase()}${S.twoWeek ? `, ${selWeek}-я неделя` : ''}?`)) {
+  if (b.dataset.act === 'clearDay' && confirm(`Удалить всё (${src.length}) — ${DAY_FULL[selDay].toLowerCase()}, «${sch.name}»?`)) {
     const ids = new Set(src.map(l => l.id));
-    S.days[selDay] = S.days[selDay].filter(l => !ids.has(l.id)); save(); $('#dayDlg').close(); render();
+    sch.days[selDay] = sch.days[selDay].filter(l => !ids.has(l.id)); save(); $('#dayDlg').close(); render();
   }
 });
 
+/* ---------- new schedule ---------- */
+let newKind = 'life';
+function openNew() {
+  newKind = 'life';
+  $('#newBody').innerHTML = `<h3>Новое расписание</h3>
+    <div class="kinds" style="margin:0">${kindButtons(newKind)}</div>
+    <div class="f"><label>Название</label><input id="newName" placeholder="${KINDS[newKind].name}" autocomplete="off"></div>
+    <div class="acts"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="create">Создать</button></div>`;
+  $('#newDlg').showModal();
+}
+$('#newBody').addEventListener('click', e => {
+  const k = e.target.closest('[data-kind]');
+  if (k) { newKind = k.dataset.kind; $('#newBody').querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === k)); $('#newName').placeholder = KINDS[newKind].name; return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'close') $('#newDlg').close();
+  if (b.dataset.act === 'create') { $('#newDlg').close(); createSchedule(newKind, $('#newName').value.trim()); selDay = today(); }
+});
+
 /* ---------- settings ---------- */
-const bellRow = (b, i) => `<div class="bell"><span class="muted">${i + 1}</span><input type="time" value="${b[0]}" data-b="${i}" data-k="0"><input type="time" value="${b[1]}" data-b="${i}" data-k="1"><button class="icon" data-act="delBell" data-b="${i}" title="Убрать">×</button></div>`;
-const redrawBells = () => { $('#bells').innerHTML = S.bells.map(bellRow).join(''); };
+const bellRow = (b, i) => `<div class="bellrow"><span class="muted">${i + 1}</span><input type="time" value="${b[0]}" data-b="${i}" data-k="0"><input type="time" value="${b[1]}" data-b="${i}" data-k="1"><button class="icon" data-act="delBell" data-b="${i}" title="Убрать">×</button></div>`;
+function notifyStatusHTML() {
+  if (window.AndroidNotify) {
+    const st = window.AndroidNotify.status();
+    return st === 'granted' ? `<span class="ok">✓ Уведомления разрешены</span>` : `<button class="btn primary" data-act="askNotify">Разрешить уведомления</button>`;
+  }
+  if (!('Notification' in window)) return `<span class="note-s">Этот браузер не умеет уведомления — будет только всплывашка в приложении.</span>`;
+  return Notification.permission === 'granted' ? `<span class="ok">✓ Уведомления разрешены</span>`
+    : Notification.permission === 'denied' ? `<span class="note-s">Уведомления запрещены в настройках браузера/телефона.</span>`
+    : `<button class="btn primary" data-act="askNotify">Разрешить уведомления</button>`;
+}
 function openSettings() {
-  const tWeek = weekNo(new Date()) || 1;
-  $('#setBody').innerHTML = `
-    <h3>Настройки</h3>
-    <div class="check"><input type="checkbox" id="twoWeek" ${S.twoWeek ? 'checked' : ''}><label for="twoWeek">Чередование недель: 1-я / 2-я (числитель / знаменатель)</label></div>
-    <div class="f" id="curWeekBox" ${S.twoWeek ? '' : 'hidden'}><label>Какая неделя идёт сейчас?</label>
-      <select id="curWeek"><option value="1" ${tWeek === 1 ? 'selected' : ''}>1-я</option><option value="2" ${tWeek === 2 ? 'selected' : ''}>2-я</option></select></div>
+  const sch = cur();
+  let html = `<h3>Настройки</h3>`;
+  if (sch) {
+    const K = KINDS[sch.kind];
+    html += `<h4>Расписание «${esc(sch.name)}»</h4>
+      <div class="f"><label>Название</label><input id="sName" value="${esc(sch.name)}" autocomplete="off"></div>
+      <div class="row2">
+        <div class="f"><label>Тип</label><select id="sKind">${['school', 'uni', 'life'].map(k => `<option value="${k}" ${sch.kind === k ? 'selected' : ''}>${KINDS[k].label}</option>`).join('')}</select></div>
+        <div class="f"><label>Цвет</label><div class="colors">${HUES.slice(0, 6).map(h => `<button data-hue="${h}" class="${sch.hue === h ? 'on' : ''}" style="background:hsl(${h} 65% 58%)"></button>`).join('')}</div></div>
+      </div>
+      <div class="check"><input type="checkbox" id="sNotify" ${sch.notify ? 'checked' : ''}><label for="sNotify">🔔 Напоминать перед началом</label></div>
+      ${window.AndroidWidget ? `<div class="check"><input type="checkbox" id="sWidget" ${sch.widget !== false ? 'checked' : ''}><label for="sWidget">Показывать в виджете</label></div>` : ''}
+      <div class="check"><input type="checkbox" id="twoWeek" ${sch.twoWeek ? 'checked' : ''}><label for="twoWeek">Чередование недель: 1-я / 2-я (числитель / знаменатель)</label></div>
+      <div class="f" id="curWeekBox" ${sch.twoWeek ? '' : 'hidden'}><label>Какая неделя идёт сейчас?</label>
+        <select id="curWeek"><option value="1" ${weekNo(sch, new Date()) !== 2 ? 'selected' : ''}>1-я</option><option value="2" ${weekNo(sch, new Date()) === 2 ? 'selected' : ''}>2-я</option></select></div>
+      <div class="f"><label>Сетка звонков / слоты времени — подставляются при добавлении</label>
+        <div class="bells" id="bells">${sch.bells.map(bellRow).join('')}</div></div>
+      <div class="acts" style="justify-content:flex-start">
+        <button class="btn" data-act="addBell">＋ Время</button>
+        <button class="btn" data-act="preset" data-p="school">Как в школе</button>
+        <button class="btn" data-act="preset" data-p="uni">Пары</button>
+      </div>
+      <div class="f"><label>Длительность по умолчанию, минут</label><input id="defDur" type="number" min="5" max="600" value="${sch.defDur}"></div>
+      <div class="acts" style="justify-content:flex-start"><button class="btn danger" data-act="delSched">Удалить это расписание</button></div>
+      <div class="hr"></div>`;
+  }
+  html += `<h4>Напоминания</h4>
+    <div class="f"><label>Когда напоминать</label><select id="offset">${OFFSETS.map(([s, t]) => `<option value="${s}" ${S.offset === s ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="acts" style="justify-content:flex-start" id="notifyState">${notifyStatusHTML()}<button class="btn" data-act="testNotify">Проверить</button></div>
+    <div class="note-s">${window.AndroidNotify
+      ? 'Приходят, даже когда приложение закрыто. Если на телефоне жёсткая экономия батареи (Xiaomi, Huawei, Samsung), разреши приложению работать в фоне — иначе напоминания могут опаздывать.'
+      : 'В веб-версии (iPhone, компьютер) напоминание приходит, только пока приложение открыто. Работают даже без интернета.'}
+      Включаются отдельно для каждого расписания (🔔 в его настройках).</div>
     <div class="hr"></div>
-    <div class="f"><label>Сетка звонков — подставляется при добавлении урока</label>
-      <div class="bells" id="bells">${S.bells.map(bellRow).join('')}</div></div>
-    <div class="acts" style="justify-content:flex-start">
-      <button class="btn" data-act="addBell">＋ Звонок</button>
-      <button class="btn" data-act="preset" data-p="school">Как в школе</button>
-      <button class="btn" data-act="preset" data-p="uni">Пары</button>
-    </div>
-    <div class="f"><label>Длина урока, если времени нет в сетке (мин)</label><input id="defDur" type="number" min="5" max="300" value="${S.defDur}"></div>
-    <div class="hr"></div>
+    <h4>Данные</h4>
     <div class="acts" style="justify-content:flex-start">
       <button class="btn" data-act="export">Экспорт</button>
       <button class="btn" data-act="import">Импорт</button><span class="sp"></span>
       <button class="btn danger" data-act="wipe">Стереть всё</button>
     </div>
     <div class="acts"><button class="btn primary" data-act="close">Готово</button></div>`;
+  $('#setBody').innerHTML = html;
   $('#setDlg').showModal();
 }
-function setCurrentWeek(w) { const m = mondayOf(new Date()); if (w === 2) m.setDate(m.getDate() - 7); S.refMonday = ymd(m); }
+const redrawBells = () => { $('#bells').innerHTML = cur().bells.map(bellRow).join(''); };
+function setCurrentWeek(sch, w) { const m = mondayOf(new Date()); if (w === 2) m.setDate(m.getDate() - 7); sch.refMonday = ymd(m); }
 $('#setBody').addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'twoWeek') {
-    S.twoWeek = t.checked; $('#curWeekBox').hidden = !t.checked;
-    if (t.checked && !S.refMonday) setCurrentWeek(1);
-    selWeek = weekNo(new Date()) || 1;
+  const t = e.target, sch = cur();
+  if (t.id === 'offset') S.offset = +t.value;
+  if (sch) {
+    if (t.id === 'sName') sch.name = t.value.trim() || KINDS[sch.kind].name;
+    if (t.id === 'sKind') sch.kind = t.value;
+    if (t.id === 'sNotify') { sch.notify = t.checked; if (t.checked) askNotifyOnce(); }
+    if (t.id === 'sWidget') sch.widget = t.checked;
+    if (t.id === 'twoWeek') { sch.twoWeek = t.checked; $('#curWeekBox').hidden = !t.checked; if (t.checked && !sch.refMonday) setCurrentWeek(sch, 1); }
+    if (t.id === 'curWeek') setCurrentWeek(sch, +t.value);
+    if (t.id === 'defDur') sch.defDur = Math.max(5, Math.min(600, +t.value || 45));
+    if (t.dataset.b !== undefined && t.dataset.k !== undefined && t.value) { sch.bells[+t.dataset.b][+t.dataset.k] = t.value; sch.bells.sort((a, b) => toMin(a[0]) - toMin(b[0])); redrawBells(); }
   }
-  if (t.id === 'curWeek') { setCurrentWeek(+t.value); selWeek = +t.value; }
-  if (t.id === 'defDur') S.defDur = Math.max(5, Math.min(300, +t.value || 45));
-  if (t.dataset.b !== undefined && t.dataset.k !== undefined && t.value) { S.bells[+t.dataset.b][+t.dataset.k] = t.value; S.bells.sort((a, b) => toMin(a[0]) - toMin(b[0])); redrawBells(); }
   save(); render();
 });
 $('#setBody').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
+  const b = e.target.closest('[data-act],[data-hue]'); if (!b) return;
+  const sch = cur();
+  if (b.dataset.hue) { sch.hue = +b.dataset.hue; $('#setBody').querySelectorAll('[data-hue]').forEach(x => x.classList.toggle('on', x === b)); save(); render(); return; }
   switch (b.dataset.act) {
     case 'close': $('#setDlg').close(); break;
-    case 'addBell': { const last = S.bells[S.bells.length - 1]; const s = last ? fromMin(toMin(last[1]) + 10) : '08:30'; S.bells.push([s, fromMin(toMin(s) + S.defDur)]); redrawBells(); save(); break; }
-    case 'delBell': S.bells.splice(+b.dataset.b, 1); redrawBells(); save(); break;
+    case 'addBell': { const last = sch.bells[sch.bells.length - 1]; const s = last ? fromMin(toMin(last[1]) + 10) : '08:30'; sch.bells.push([s, fromMin(toMin(s) + sch.defDur)]); redrawBells(); save(); break; }
+    case 'delBell': sch.bells.splice(+b.dataset.b, 1); redrawBells(); save(); break;
     case 'preset':
-      if (S.bells.length && !confirm('Заменить сетку звонков на стандартную? Уже записанные уроки не изменятся.')) break;
-      S.bells = PRESETS[b.dataset.p].map(x => [...x]); S.defDur = b.dataset.p === 'uni' ? 90 : 45; $('#defDur').value = S.defDur; redrawBells(); save(); break;
+      if (sch.bells.length && !confirm('Заменить сетку звонков на стандартную? Уже записанное не изменится.')) break;
+      sch.bells = PRESETS[b.dataset.p].map(x => [...x]); sch.defDur = b.dataset.p === 'uni' ? 90 : 45; $('#defDur').value = sch.defDur; redrawBells(); save(); break;
+    case 'delSched': {
+      const n = Object.values(sch.days).flat().length;
+      if (!confirm(`Удалить расписание «${sch.name}»${n ? ` и всё, что в нём записано (${n})` : ''}? Это нельзя отменить.`)) break;
+      S.schedules = S.schedules.filter(s => s !== sch);
+      S.active = S.schedules.length === 1 ? S.schedules[0].id : 'all';
+      save(); $('#setDlg').close(); render(); break;
+    }
+    case 'askNotify': requestNotify(true); break;
+    case 'testNotify': testNotify(); break;
     case 'export': exportData(); break;
     case 'import': $('#importFile').click(); break;
     case 'wipe':
-      if (!confirm('Стереть всё расписание и настройки? Это нельзя отменить.\n(Совет: сначала сделай «Экспорт».)')) break;
+      if (!confirm('Стереть ВСЕ расписания и настройки? Это нельзя отменить.\n(Совет: сначала сделай «Экспорт».)')) break;
       S = blank(); save(); $('#setDlg').close(); render(); break;
   }
 });
 
+/* ---------- reminders ---------- */
+function askNotifyOnce() {
+  if (S.askedNotify) return;
+  S.askedNotify = true; save();
+  requestNotify(false);
+}
+function requestNotify(fromButton) {
+  if (window.AndroidNotify) { window.AndroidNotify.request(); }
+  else if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission().then(refreshNotifyState); return; }
+  else if (fromButton) alert('Разреши уведомления для этого сайта в настройках браузера.');
+  setTimeout(refreshNotifyState, 1500);
+}
+function refreshNotifyState() {
+  const box = $('#notifyState'); if (!box) return;
+  box.innerHTML = notifyStatusHTML() + '<button class="btn" data-act="testNotify">Проверить</button>';
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotifyState(); });
+function testNotify() {
+  if (window.AndroidNotify) { window.AndroidNotify.test(); return; }
+  remind('Проверка', 'Так будет выглядеть напоминание', 'test' + Date.now());
+}
+function showToast(title, body) {
+  const t = $('#toast');
+  t.innerHTML = `<b>${esc(title)}</b><span>${esc(body)}</span>`;
+  t.classList.add('show');
+  clearTimeout(showToast.tm); showToast.tm = setTimeout(() => t.classList.remove('show'), 10000);
+}
+$('#toast').addEventListener('click', () => $('#toast').classList.remove('show'));
+function remind(title, body, tag) {
+  showToast(title, body);
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const plain = () => { try { new Notification(title, {body, tag, icon: 'icon-192.png'}); } catch {} };
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(title, {body, tag, icon: 'icon-192.png'}) : plain()).catch(plain);
+  else plain();
+}
+// web version: check every few seconds while the page is open (Android does this natively)
+const fired = new Set();
+function checkReminders() {
+  if (window.AndroidNotify) return;
+  const now = new Date(), nowMs = now.getTime(), day = dow(now), d0 = dateOnly(now).getTime();
+  itemsFor(day, now, S.schedules.filter(s => s.notify)).forEach(({l, sch}) => {
+    const fireAt = d0 + toMin(l.start) * 60000 - S.offset * 1000;
+    const key = ymd(now) + sch.id + l.id + l.start;
+    if (nowMs >= fireAt && nowMs - fireAt < 90000 && !fired.has(key)) {
+      fired.add(key);
+      remind(`${offsetText(S.offset)}: ${l.title || 'Без названия'}`, [`${l.start}–${l.end}`, subText(l, sch), S.schedules.length > 1 ? sch.name : ''].filter(Boolean).join(' · '), key);
+    }
+  });
+}
+setInterval(checkReminders, 5000);
+
+/* ---------- export / import ---------- */
 function exportData() {
   const name = `raspisanie-${ymd(new Date())}.json`;
   const json = JSON.stringify(S, null, 2);
@@ -439,37 +658,36 @@ function exportData() {
 $('#importFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
-    const d = JSON.parse(await file.text());
-    if (!d || !d.days || !Array.isArray(d.bells)) throw 0;
-    if (!confirm('Заменить текущее расписание данными из файла?')) return;
-    S = Object.assign(blank(), d, {setup: true}); save(); $('#setDlg').close(); selWeek = weekNo(new Date()) || 1; render();
+    const d = migrate(JSON.parse(await file.text()));
+    if (!d || !d.schedules.length) throw 0;
+    if (!confirm(`В файле расписаний: ${d.schedules.length}. Заменить ими текущие?`)) return;
+    S = d; if (!cur() && S.active !== 'all') S.active = 'all';
+    save(); $('#setDlg').close(); render();
   } catch { alert('Не получилось прочитать файл — это не экспорт из этой программы.'); }
 });
 
 /* ---------- main clicks ---------- */
 app.addEventListener('click', e => {
-  const p = e.target.closest('[data-preset]');
-  if (p) {
-    const k = p.dataset.preset;
-    S.bells = k === 'none' ? [] : PRESETS[k].map(x => [...x]);
-    S.defDur = k === 'uni' ? 90 : 45; S.setup = true; save(); render();
-    return;
-  }
+  const k = e.target.closest('[data-kind]'); if (k) { createSchedule(k.dataset.kind); return; }
+  const c = e.target.closest('[data-sch]'); if (c) { S.active = c.dataset.sch; save(); render(); return; }
   const d = e.target.closest('[data-day]'); if (d) { selDay = +d.dataset.day; render(); return; }
-  const w = e.target.closest('[data-week]'); if (w) { selWeek = +w.dataset.week; render(); return; }
-  const l = e.target.closest('.lesson'); if (l) { openEdit(S.days[selDay].find(x => x.id === l.dataset.id)); return; }
+  const w = e.target.closest('[data-week]'); if (w) { weekOff = +w.dataset.week; render(); return; }
+  const l = e.target.closest('.lesson');
+  if (l) { const sch = schById(l.dataset.s); openEdit(sch.days[selDay].find(x => x.id === l.dataset.id), sch); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'add') openEdit(null);
+  if (b.dataset.act === 'add') openEdit(null, cur() || S.schedules[0]);
   if (b.dataset.act === 'settings') openSettings();
   if (b.dataset.act === 'dayMenu') openDayMenu();
+  if (b.dataset.act === 'newSched') openNew();
 });
 
 // swipe left/right to switch days on the phone
 let tx = null, ty = null;
 app.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive: true});
 app.addEventListener('touchend', e => {
-  if (tx === null || !S.setup) return;
+  if (tx === null || !S.schedules.length) return;
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (e.target.closest('.scheds')) return;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { selDay = dx < 0 ? selDay % 7 + 1 : (selDay + 5) % 7 + 1; render(); }
 }, {passive: true});
 
@@ -479,12 +697,12 @@ const anyDialog = () => document.querySelector('dialog[open]');
 setInterval(() => { if (!anyDialog()) render(); }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (today() !== lastDay) { lastDay = selDay = today(); selWeek = weekNo(new Date()) || 1; }
+  if (today() !== lastDay) { lastDay = selDay = today(); weekOff = 0; }
   if (!anyDialog()) render();
 });
 
 render();
-pushWidget();
+save(); // stores migrated data and refreshes the widget / reminders
 // offline support for the web version (not inside the Android app)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
