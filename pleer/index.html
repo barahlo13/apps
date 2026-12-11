@@ -220,6 +220,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <audio id="audio" preload="auto"></audio>
 <input type="file" id="fileIn" multiple accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
+<input type="file" id="packIn" hidden>
 
 <script>
 (async () => {
@@ -381,10 +382,11 @@ function renderSide() {
     ${item('all', 'Все треки', T.length, '♫')}
     <div class="side-h">Плейлисты</div>
     ${S.playlists.map(p => item(p.id, p.name, p.ids.length, '≡')).join('')}
-    <button class="newpl" data-act="newPl">＋ Новый плейлист</button>`;
+    <button class="newpl" data-act="newPl">＋ Новый плейлист</button>
+    <button class="newpl" data-act="openPack">📥 Открыть плейлист</button>`;
   $('#chips').innerHTML = `<button class="chip ${S.view === 'all' ? 'on' : ''}" data-view="all">Все треки · ${T.length}</button>` +
     S.playlists.map(p => `<button class="chip ${S.view === p.id ? 'on' : ''}" data-view="${p.id}">${esc(p.name)} · ${p.ids.length}</button>`).join('') +
-    `<button class="chip" data-act="newPl">＋ Плейлист</button>`;
+    `<button class="chip" data-act="newPl">＋ Плейлист</button><button class="chip" data-act="openPack">📥 Открыть</button>`;
 }
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
@@ -599,6 +601,7 @@ function playlistMenu() {
     <button data-d="playPl">▶ Играть плейлист</button>
     <button data-d="renamePl">✎ Переименовать</button>
     <button data-d="discPl">🎨 Пластинка для этого плейлиста</button>
+    <button data-d="sharePl">📤 Поделиться плейлистом</button>
     <button data-d="delPl" class="danger">🗑 Удалить плейлист (треки останутся)</button></div>`);
 }
 function nameDialog(title, value, action) {
@@ -682,6 +685,123 @@ async function cleanupImages() {
   for (const k of keys) if (!used.has(k)) { await del('images', k); imgCache.delete(k); }
 }
 
+/* ---------- share a playlist as one .pleer file: music + covers + records ---------- */
+// layout: "PLEER1\n" | 4 bytes little-endian JSON length | JSON (utf-8) | raw blobs one after another
+const MAGIC = 'PLEER1\n';
+const fmtMB = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace('.', ',') + ' МБ';
+async function buildPack(p) {
+  const parts = []; let off = 0;
+  const add = blob => { if (!blob) return null; parts.push(blob); const ref = [off, blob.size, blob.type || '']; off += blob.size; return ref; };
+  const imgRefs = new Map();
+  const packDisc = async d => {
+    if (!d) return null;
+    let image = null;
+    if (d.image) {
+      if (!imgRefs.has(d.image)) imgRefs.set(d.image, add(await getOne('images', d.image)));
+      image = imgRefs.get(d.image);
+    }
+    return {color: d.color, mode: d.mode, image};
+  };
+  const tracks = [];
+  for (const id of p.ids) {
+    const t = byId(id); if (!t) continue;
+    const a = await getOne('audio', id); if (!a) continue;
+    tracks.push({title: t.title, artist: t.artist, duration: t.duration, size: t.size, audio: add(a), cover: add(t.cover), disc: await packDisc(t.disc)});
+  }
+  // the record the playlist plays on: its own, or the common one the sender sees
+  const head = {v: 1, name: p.name, disc: await packDisc(p.disc || S.disc), tracks};
+  const json = new TextEncoder().encode(JSON.stringify(head));
+  const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, json.length, true);
+  return new Blob([MAGIC, len, json, ...parts], {type: 'application/octet-stream'});
+}
+const fileName = p => (p.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Плейлист') + '.pleer';
+function shareDialog() {
+  const p = plById(S.view);
+  const n = p.ids.filter(byId).length;
+  const size = p.ids.reduce((s, id) => s + (byId(id)?.size || 0), 0);
+  const discs = p.ids.filter(id => byId(id)?.disc).length;
+  openDlg(`<h3>Поделиться «${esc(p.name)}»</h3>
+    <div class="note-s">Получится один файл <b>${esc(fileName(p))}</b>: ${n} ${plural(n, 'трек', 'трека', 'треков')}, примерно ${fmtMB(size)}.
+    Внутри — сама музыка, обложки и пластинки${discs ? ` (своя пластинка у ${discs} ${plural(discs, 'трека', 'треков', 'треков')})` : ''}.</div>
+    <div class="note-s">Отправь его другу в любой мессенджер. Чтобы открыть: «Плеер» → «📥 Открыть плейлист» → выбрать этот файл.</div>
+    <div class="acts"><span class="sp"></span><button class="btn" data-d="close">Отмена</button><button class="btn primary" data-d="doShare" ${n ? '' : 'disabled'}>📤 Поделиться</button></div>`);
+}
+const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
+async function sharePlaylist() {
+  const p = plById(S.view); if (!p) return;
+  closeDlg(); toast('Собираю файл…', 60000);
+  const blob = await buildPack(p), name = fileName(p);
+  try {
+    if (window.AndroidShare) {
+      // hand the file over in pieces: a JS bridge only takes strings
+      const err = window.AndroidShare.begin(name); if (err) throw new Error(err);
+      const CH = 768 * 1024;
+      for (let o = 0; o < blob.size; o += CH) {
+        const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = rej; r.readAsDataURL(blob.slice(o, o + CH)); });
+        const e2 = window.AndroidShare.chunk(b64); if (e2) throw new Error(e2);
+        toast(`Собираю файл… ${Math.min(100, Math.round((o + CH) / blob.size * 100))}%`, 60000);
+      }
+      const e3 = window.AndroidShare.finish(); if (e3) throw new Error(e3);
+      toast('Выбери, куда отправить'); return;
+    }
+    const file = new File([blob], name, {type: 'application/octet-stream'});
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({files: [file], title: p.name}); toast('Готово'); return;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast('Файл сохранён — отправь его другу');
+  } catch (e) { if (e && e.name === 'AbortError') toast('Отменено'); else toast('Не получилось поделиться: ' + (e && e.message || e), 6000); }
+}
+
+async function openPack(file) {
+  const head = new Uint8Array(await file.slice(0, 11).arrayBuffer());
+  if (new TextDecoder().decode(head.subarray(0, 7)) !== MAGIC) { toast('Это не файл плейлиста (.pleer)', 5000); return; }
+  const jl = new DataView(head.buffer).getUint32(7, true);
+  let info;
+  try { info = JSON.parse(new TextDecoder().decode(await file.slice(11, 11 + jl).arrayBuffer())); } catch { toast('Файл плейлиста повреждён', 5000); return; }
+  const base = 11 + jl;
+  const part = ref => ref ? new Blob([file.slice(base + ref[0], base + ref[0] + ref[1])], {type: ref[2] || ''}) : null;
+  const imgIds = new Map();
+  const unpackDisc = async d => {
+    if (!d) return null;
+    let image = null;
+    if (d.image) {
+      const k = d.image.join(':');
+      if (!imgIds.has(k)) { const id = uid(); await put('images', part(d.image), id); imgIds.set(k, id); }
+      image = imgIds.get(k);
+    }
+    return {color: d.color || '#111111', mode: d.mode === 'picture' ? 'picture' : 'label', image};
+  };
+  const ids = []; let fresh = 0;
+  try {
+    for (let i = 0; i < info.tracks.length; i++) {
+      const x = info.tracks[i];
+      toast(`Открываю плейлист: ${i + 1} из ${info.tracks.length}`, 60000);
+      // the same song already in the library is reused, not copied twice
+      let t = T.find(y => y.title === x.title && (y.artist || '') === (x.artist || '') && y.size === x.size);
+      if (!t) {
+        const blob = part(x.audio);
+        t = {id: uid(), title: x.title || 'Без названия', artist: x.artist || '', duration: x.duration || 0, added: Date.now() + i, size: x.size || blob.size, cover: part(x.cover)};
+        await put('audio', blob, t.id);
+        T.unshift(t); fresh++;
+      }
+      if (x.disc && !t.disc) t.disc = await unpackDisc(x.disc);
+      await put('tracks', t);
+      if (!ids.includes(t.id)) ids.push(t.id);
+    }
+  } catch (e) { toast('Не хватило места на устройстве — плейлист открылся не полностью', 6000); }
+  T.sort((a, b) => b.added - a.added);
+  let name = info.name || 'Плейлист';
+  if (S.playlists.some(p => p.name === name)) { let k = 2; while (S.playlists.some(p => p.name === `${name} (${k})`)) k++; name = `${name} (${k})`; }
+  const p = {id: uid(), name, ids};
+  const d = await unpackDisc(info.disc); if (d) p.disc = d;
+  S.playlists.push(p); S.view = p.id; save();
+  renderAll(); if (!Q) applyDisc();
+  toast(`Плейлист «${name}» добавлен: ${ids.length} ${plural(ids.length, 'трек', 'трека', 'треков')}${fresh < ids.length ? ` (${ids.length - fresh} уже были)` : ''}`, 4000);
+}
+$('#packIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPack(f).catch(err => toast('Не получилось открыть файл: ' + err.message, 6000)); });
+
 body.addEventListener('input', e => {
   if (e.target.id === 'pickSearch') {
     const q = e.target.value.trim().toLowerCase();
@@ -733,6 +853,8 @@ body.addEventListener('click', async e => {
     case 'playPl': closeDlg(); playFrom(S.view); break;
     case 'renamePl': nameDialog('Название плейлиста', plById(S.view).name, 'renamePl'); break;
     case 'discPl': discDialog(S.view); break;
+    case 'sharePl': shareDialog(); break;
+    case 'doShare': sharePlaylist(); break;
     case 'delPl': {
       const p = plById(S.view);
       if (!confirm(`Удалить плейлист «${p.name}»? Сами треки останутся в «Все треки».`)) break;
@@ -786,6 +908,7 @@ document.addEventListener('click', e => {
       case 'plMenu': playlistMenu(); break;
       case 'newPl': dlgCtx = {}; nameDialog('Новый плейлист', '', 'newPl'); break;
       case 'disc': discDialog(); break;
+      case 'openPack': $('#packIn').click(); break;
       case 'trMenu': trackMenu(tr.dataset.id); break;
     }
     return;
