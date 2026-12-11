@@ -512,11 +512,13 @@ function renderNow() {
 function syncPlayingSoft() { $('#playBtn').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
 
 /* ---------- the record's look ---------- */
-const designFor = ctx => (ctx && ctx !== 'all' && plById(ctx)?.disc) || S.disc;
+// which record is shown: the track's own > the playlist's > the common one
+const designFor = (ctx, t) => (t && t.disc) || (ctx && ctx !== 'all' && plById(ctx)?.disc) || S.disc;
+const curTrack = () => Q ? byId(Q.ids[Q.i]) : null;
 async function applyDisc(override) {
   const ctx = Q ? Q.ctx : S.view;
-  const d = override || designFor(ctx);
-  const t = Q ? byId(Q.ids[Q.i]) : null;
+  const t = curTrack();
+  const d = override || designFor(ctx, t);
   const img = (await imageURL(d.image)) || coverURL(t);
   const disc = $('#disc'), label = $('#label');
   const grooves = 'repeating-radial-gradient(circle at center,rgba(255,255,255,.055) 0 1px,transparent 1px 3px)';
@@ -569,6 +571,7 @@ function trackMenu(id) {
     <div class="menu">
       <button data-d="play">▶ Играть</button>
       <button data-d="toPl">＋ В плейлист…</button>
+      <button data-d="discTrack">🎨 Пластинка для этого трека</button>
       <button data-d="edit">✎ Изменить название</button>
       ${isPl ? '<button data-d="rmPl">− Убрать из этого плейлиста</button>' : ''}
       <button data-d="delTrack" class="danger">🗑 Удалить из приложения</button>
@@ -613,25 +616,43 @@ function editTrack(id) {
 }
 
 // record customisation
-let discTarget = 'all', draft = null;
+// target: 'track:<id>' | playlist id | 'all'
+let discTarget = 'all', draft = null, discTrackId = null;
+const isTrackTarget = tg => tg.startsWith('track:');
+function ownDesign(tg) {
+  if (tg === 'all') return S.disc;
+  if (isTrackTarget(tg)) return byId(tg.slice(6))?.disc || null;
+  return plById(tg)?.disc || null;
+}
 async function discDialog(target) {
-  discTarget = target || (S.view !== 'all' && plById(S.view)?.disc ? S.view : 'all');
-  const pl = discTarget !== 'all' ? plById(discTarget) : null;
-  draft = JSON.parse(JSON.stringify(designFor(discTarget)));
+  if (target && isTrackTarget(target)) discTrackId = target.slice(6);
+  else if (!target) discTrackId = curTrack()?.id || null;
+  const plId = S.view !== 'all' ? S.view : (Q && Q.ctx !== 'all' ? Q.ctx : null);
+  discTarget = target || (discTrackId ? 'track:' + discTrackId : plId && plById(plId)?.disc ? plId : 'all');
+  const t = isTrackTarget(discTarget) ? byId(discTarget.slice(6)) : null;
+  // start from what this record looks like now
+  const base = ownDesign(discTarget) || (t ? designFor(plId, null) : S.disc);
+  draft = JSON.parse(JSON.stringify(base));
   const img = await imageURL(draft.image);
-  openDlg(`<h3>Пластинка</h3>
-    ${S.view !== 'all' ? `<div class="seg"><button data-dt="all" class="${discTarget === 'all' ? 'on' : ''}">Для всех</button><button data-dt="${S.view}" class="${discTarget !== 'all' ? 'on' : ''}">Только «${esc(plById(S.view).name)}»</button></div>` : ''}
+  const segs = [];
+  if (discTrackId && byId(discTrackId)) segs.push([`track:${discTrackId}`, 'Этот трек']);
+  if (plId && plById(plId)) segs.push([plId, 'Плейлист']);
+  segs.push(['all', 'Все']);
+  const hasOwn = discTarget !== 'all' && ownDesign(discTarget);
+  openDlg(`<h3>Пластинка${t ? ` · ${esc(t.title)}` : ''}</h3>
+    ${segs.length > 1 ? `<div class="seg">${segs.map(([v, n]) => `<button data-dt="${v}" class="${discTarget === v ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
+    <div class="note-s">${t ? 'Своя пластинка только для этого трека — сменится, когда заиграет другой.' : discTarget === 'all' ? 'Для всех треков, у которых нет своей пластинки.' : `Для треков плейлиста «${esc(plById(discTarget).name)}» без своей пластинки.`}</div>
     <div class="prev"><span class="pv" id="pv" style="${img ? `background-image:url('${img}')` : ''}"></span>
       <div style="display:grid;gap:6px"><button class="btn" data-d="pickImg">🖼 Загрузить картинку</button>${draft.image ? '<button class="btn danger" data-d="rmImg">Убрать картинку</button>' : ''}</div></div>
     <div class="note-s">Без своей картинки на наклейке будет обложка трека (если она есть в mp3).</div>
     <div class="f"><label>Как показывать картинку</label>
       <div class="seg"><button data-mode="label" class="${draft.mode !== 'picture' ? 'on' : ''}">Наклейка в центре</button><button data-mode="picture" class="${draft.mode === 'picture' ? 'on' : ''}">Вся пластинка</button></div></div>
     <div class="f"><label>Цвет винила</label><div class="swatches">${VINYL.map(c => `<button data-color="${c}" class="${draft.color === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
-    <div class="acts">${pl && pl.disc ? '<button class="btn" data-d="resetDisc">Как у всех</button>' : ''}<span class="sp"></span>
+    <div class="acts">${hasOwn ? `<button class="btn" data-d="resetDisc">${t ? 'Убрать свою' : 'Как у всех'}</button>` : ''}<span class="sp"></span>
       <button class="btn" data-d="close">Отмена</button><button class="btn primary" data-d="saveDisc">Готово</button></div>`);
 }
 // show the draft on the real turntable while the dialog is open
-const previewDraft = () => applyDisc(draft);
+const previewDraft = () => { if (!isTrackTarget(discTarget) || discTarget.slice(6) === curTrack()?.id) applyDisc(draft); };
 async function resizeImage(file) {
   const url = URL.createObjectURL(file);
   try {
@@ -656,7 +677,7 @@ $('#imgIn').addEventListener('change', async e => {
   } catch { toast('Не получилось открыть картинку'); }
 });
 async function cleanupImages() {
-  const used = new Set([S.disc.image, ...S.playlists.map(p => p.disc && p.disc.image)].filter(Boolean));
+  const used = new Set([S.disc.image, ...S.playlists.map(p => p.disc && p.disc.image), ...T.map(t => t.disc && t.disc.image), ...(draft && dlg.open ? [draft.image] : [])].filter(Boolean));
   const keys = await idb('images', 'readonly', s => s.getAllKeys());
   for (const k of keys) if (!used.has(k)) { await del('images', k); imgCache.delete(k); }
 }
@@ -725,12 +746,18 @@ body.addEventListener('click', async e => {
     }
     case 'pickImg': $('#imgIn').click(); break;
     case 'rmImg': draft.image = null; $('#pv').style.backgroundImage = ''; b.remove(); previewDraft(); break;
-    case 'resetDisc': delete plById(discTarget).disc; save(); closeDlg(); applyDisc(); cleanupImages(); break;
+    case 'resetDisc':
+      if (isTrackTarget(discTarget)) { const t = byId(discTarget.slice(6)); delete t.disc; await put('tracks', t); }
+      else delete plById(discTarget).disc;
+      save(); closeDlg(); applyDisc(); cleanupImages(); renderList(); break;
     case 'saveDisc': {
       delete draft._new;
-      if (discTarget === 'all') S.disc = draft; else plById(discTarget).disc = draft;
-      save(); closeDlg(); applyDisc(); cleanupImages(); break;
+      if (discTarget === 'all') S.disc = draft;
+      else if (isTrackTarget(discTarget)) { const t = byId(discTarget.slice(6)); t.disc = draft; await put('tracks', t); }
+      else plById(discTarget).disc = draft;
+      save(); closeDlg(); applyDisc(); cleanupImages(); renderList(); break;
     }
+    case 'discTrack': discDialog('track:' + id); break;
   }
 });
 dlg.addEventListener('close', () => { applyDisc(); });
