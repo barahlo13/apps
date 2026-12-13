@@ -48,7 +48,7 @@ input,select,textarea{font:inherit;color:inherit}
 #center{overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 20px 24px;gap:14px}
 .chips{display:none;gap:6px;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;white-space:nowrap}
+.chip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
 .chip.on{color:var(--text);border-color:var(--accent);background:rgba(255,122,89,.13)}
 
 .tt{--w:min(460px,88vw,calc((100dvh - 300px) * 1.12));position:relative;width:var(--w);aspect-ratio:1.12/1;border-radius:22px;
@@ -106,11 +106,17 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .play:active{transform:scale(.96)}
 .play svg{width:28px;height:28px}
 .vol{display:flex;align-items:center;gap:8px;width:200px;color:var(--muted)}
+/* the widget in its smallest official form (a 20px bar), enlarged to be easy to tap */
+#scBox{width:min(460px,92vw);height:30px;flex:none;border-radius:8px;overflow:hidden;background:#fff}
+#scBox[hidden]{display:none}
+#scBox iframe{display:block;width:calc(100% / 1.5);height:20px;border:0;transform:scale(1.5);transform-origin:0 0}
+body.sc .tt{--w:min(460px,88vw,max(250px,calc((100dvh - 346px) * 1.12)))}
 
 /* ---------- track list ---------- */
 #listPane{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.lh{padding:16px 16px 10px;display:grid;gap:10px}
-.lh .row{display:flex;align-items:center;gap:8px}
+.lh{padding:16px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.lh .row{display:flex;align-items:center;gap:8px;min-width:0}
+#plHead{display:flex;align-items:center;gap:6px;flex:none}
 .lh h2{margin:0;font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .search{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:none}
 .search:focus{border-color:var(--accent)}
@@ -174,7 +180,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   #side{display:none}
   .chips{display:flex}
   #center{overflow:visible;padding:12px 14px 10px;justify-content:flex-start}
-  .tt{--w:min(460px,92vw)}
+  .tt,body.sc .tt{--w:min(460px,92vw)}
   .vol{display:none}
   #listPane{border-left:0;border-top:1px solid var(--line);min-height:50dvh;padding-bottom:var(--sab)}
   #list{overflow:visible}
@@ -205,6 +211,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button class="icon" id="repeatBtn" data-act="repeat" title="Повтор"></button>
     </div>
     <div class="vol">🔈<input type="range" id="vol" min="0" max="100" value="100"></div>
+    <div id="scBox" hidden></div>
   </main>
   <section id="listPane">
     <div class="lh">
@@ -229,7 +236,114 @@ const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const audio = $('#audio');
+/* ---------- one "audio" for both kinds of tracks: own files (<audio>) and SoundCloud (its official widget) ---------- */
+const SC_API = 'https://w.soundcloud.com/player/api.js';
+// only SoundCloud addresses are ever accepted: links also come from .pleer files made by other people
+const scTrackURL = u => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'api.soundcloud.com' && /^\/tracks\/[\w%:-]+$/.test(x.pathname) ? x.href : null; } catch { return null; } };
+const scPageURL = u => { try { const x = new URL(u); return x.protocol === 'https:' && /^(www\.|m\.|on\.)?soundcloud\.com$/.test(x.hostname) ? x.href : null; } catch { return null; } };
+const scArt = u => /^https:\/\/[\w.-]+\.sndcdn\.com\/[\w./-]+$/.test(u || '') ? u.replace(/-large(\.\w+)$/, '-t500x500$1') : null;
+const wait = (ms, v) => new Promise(r => setTimeout(r, ms, v));
+let scApi = null;
+function loadScApi() {
+  return scApi = scApi || new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = SC_API;
+    const bad = () => { scApi = null; el.remove(); rej(new Error('нет связи с SoundCloud')); };
+    el.onload = () => window.SC && window.SC.Widget ? res(window.SC) : bad(); el.onerror = bad;
+    document.head.append(el);
+  });
+}
+// puts a SoundCloud widget into box and waits until it is ready
+async function makeWidget(box, url) {
+  const SC = await loadScApi();
+  const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'SoundCloud';
+  f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url) + '&auto_play=false&visual=false&hide_related=true&show_comments=false&show_reposts=false&show_teaser=false&color=%23ff7a59';
+  box.replaceChildren(f);
+  const w = SC.Widget(f), E = SC.Widget.Events;
+  const r = await Promise.race([new Promise(ok => { w.bind(E.READY, () => ok('ready')); w.bind(E.ERROR, () => ok('error')); }), wait(20000, 'timeout')]);
+  w.unbind(E.READY); w.unbind(E.ERROR);
+  if (r !== 'ready') { f.remove(); throw new Error(r === 'error' ? 'SoundCloud не даёт играть этот трек' : 'нет связи с SoundCloud'); }
+  return {w, E};
+}
+const ask = (w, what) => Promise.race([new Promise(r => w[what](r)), wait(8000, null)]);
+const fileEl = $('#audio');
+const audio = new class extends EventTarget {
+  t = null; w = null; on = false; started = false; at = 0; len = 0; vol = 1; job = 0; dog = 0;
+  constructor() {
+    super();
+    for (const ev of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata']) fileEl.addEventListener(ev, () => { if (!this.t) this.say(ev); });
+  }
+  say(ev) { this.dispatchEvent(new Event(ev)); }
+  get paused() { return this.t ? !this.on : fileEl.paused; }
+  get duration() { return this.t ? this.len : fileEl.duration; }
+  get currentTime() { return this.t ? this.at : fileEl.currentTime; }
+  set currentTime(v) {
+    if (!this.t) { fileEl.currentTime = v; return; }
+    this.at = v; if (this.w && this.started) this.w.seekTo(v * 1000); // before the first sound the widget ignores it: done on start
+    this.say('timeupdate');
+  }
+  set volume(v) { this.vol = v; fileEl.volume = v; if (this.w) this.w.setVolume(v * 100); }
+  set src(u) { this.leaveSC(); fileEl.src = u; }
+  removeAttribute(a) { this.leaveSC(); fileEl.removeAttribute(a); }
+  play() {
+    if (!this.t) return fileEl.play();
+    if (!this.on) { this.on = true; this.say('play'); }
+    if (this.w) { this.w.play(); this.watch(); } else if (!this.opening) this.open();
+    return Promise.resolve();
+  }
+  pause() {
+    if (!this.t) { fileEl.pause(); return; }
+    clearTimeout(this.dog);
+    if (this.w) this.w.pause();
+    if (this.on) { this.on = false; this.say('pause'); }
+  }
+  leaveSC() {
+    if (!this.t) return;
+    this.job++; clearTimeout(this.dog); this.opening = false;
+    this.t = null; this.w = null; this.on = false;
+    $('#scBox').replaceChildren(); $('#scBox').hidden = true; document.body.classList.remove('sc');
+  }
+  loadSC(t, pos) {
+    fileEl.pause(); this.leaveSC(); fileEl.removeAttribute('src');
+    this.t = t; this.at = pos || 0; this.len = t.duration || 0; this.started = false;
+    $('#scBox').hidden = false; document.body.classList.add('sc');
+    this.say('loadedmetadata'); this.open();
+  }
+  async open() {
+    const job = ++this.job; this.opening = true;
+    const live = () => job === this.job;
+    try {
+      const {w, E} = await makeWidget($('#scBox'), this.t.sc);
+      if (!live()) return;
+      this.opening = false; this.w = w; this.started = false;
+      w.setVolume(this.vol * 100);
+      w.bind(E.PLAY, () => { if (!live()) return; if (!this.on) { this.on = true; this.say('play'); } });
+      w.bind(E.PAUSE, () => { if (live() && this.on && this.started) { this.on = false; this.say('pause'); } });
+      w.bind(E.ERROR, () => { if (live()) this.fail('SoundCloud не даёт играть этот трек'); });
+      w.bind(E.FINISH, () => { if (!live()) return; this.started = false; this.at = 0; this.on = false; this.say('pause'); this.say('ended'); });
+      w.bind(E.PLAY_PROGRESS, e => {
+        if (!live() || !this.on) return;
+        if (!this.started) { this.started = true; this.fails = 0; clearTimeout(this.dog); w.setVolume(this.vol * 100); if (this.at > 1) { w.seekTo(this.at * 1000); return; } }
+        this.at = e.currentPosition / 1000; this.say('timeupdate');
+      });
+      w.getDuration(d => { if (live() && d) { this.len = d / 1000; this.say('timeupdate'); } });
+      if (this.on) { w.play(); this.watch(); }
+    } catch (e) { if (live()) { this.opening = false; this.w = null; this.fail(e.message); } }
+  }
+  // the browser may refuse to start sound inside the widget without a tap on it
+  watch() {
+    clearTimeout(this.dog); if (this.started) return;
+    this.dog = setTimeout(() => { if (this.t && this.on && !this.started) { this.on = false; this.say('pause'); toast('Не запускается само — нажми ▶ в окошке SoundCloud под пластинкой', 6000); } }, 10000);
+  }
+  // unavailable track or no internet: go on to the next one, but don't run in circles
+  fail(text) {
+    const was = this.on; clearTimeout(this.dog);
+    if (was) { this.on = false; this.say('pause'); }
+    if (!was) return;
+    this.fails = (this.fails || 0) + 1;
+    toast(`«${this.t.title}»: ${text}`, 5000);
+    if (this.fails <= 3 && Q && Q.ids.length > 1) step(1, true);
+  }
+}();
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
 const VINYL = ['#111111', '#7a1020', '#123a7a', '#3d1a6e', '#0d5c46', '#b8860b', 'rgba(230,230,240,.35)'];
@@ -265,7 +379,7 @@ S.playlists.forEach(p => { p.ids = p.ids.filter(byId); });
 /* ---------- object URLs for covers / pictures ---------- */
 const urls = new Map();
 function blobURL(key, blob) { if (!blob) return null; if (!urls.has(key)) urls.set(key, URL.createObjectURL(blob)); return urls.get(key); }
-const coverURL = t => t && t.cover ? blobURL('c' + t.id, t.cover) : null;
+const coverURL = t => t && t.cover ? blobURL('c' + t.id, t.cover) : (t && t.art) || null;
 const imgCache = new Map();
 async function imageURL(id) {
   if (!id) return null;
@@ -371,6 +485,70 @@ async function importFiles(files) {
 $('#fileIn').addEventListener('change', e => { const f = e.target.files; importFiles(f).finally(() => { e.target.value = ''; }); });
 function pickFiles(playlistId) { importTarget = playlistId || null; $('#fileIn').click(); }
 
+/* ---------- add tracks from a SoundCloud link ---------- */
+const scLinkIn = text => { const m = String(text).match(/https?:\/\/[^\s<>"']+/i) || String(text).match(/(?:www\.|m\.|on\.)?soundcloud\.com\/[^\s<>"']+/i); return m ? scPageURL(m[0].replace(/^http:/i, 'https:').replace(/^(?!https:)/i, 'https://')) : null; };
+function scDialog() {
+  const p = plById(S.view);
+  openDlg(`<h3>Добавить из SoundCloud</h3>
+    <div class="f"><label>Ссылка на трек или плейлист</label><input id="scIn" placeholder="https://soundcloud.com/…" autocomplete="off" inputmode="url"></div>
+    <div class="note-s">${p ? `Добавится в «${esc(p.name)}».` : 'Трек попадёт в «Все треки», а из ссылки на плейлист получится новый плейлист.'}</div>
+    <div class="note-s">Такие треки играют только с интернетом, через плеер SoundCloud под пластинкой. Некоторые там закрыты или дают только отрывок.</div>
+    <div class="acts"><button class="btn" data-d="close">Отмена</button><button class="btn primary" data-d="scAdd">Добавить</button></div>`);
+  setTimeout(() => $('#scIn') && $('#scIn').focus(), 50);
+}
+let scBusy = false;
+async function addFromSC(link, plId) {
+  if (scBusy) { toast('Подожди, ещё добавляю прошлую ссылку'); return; }
+  scBusy = true; toast('Открываю ссылку SoundCloud…', 60000);
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;height:200px'; document.body.append(box);
+  try {
+    // turns any share link (short ones too) into the address the widget understands
+    let r;
+    try { r = await fetch('https://soundcloud.com/oembed?format=json&url=' + encodeURIComponent(link)); } catch { throw new Error('нет связи с SoundCloud'); }
+    if (!r.ok) throw new Error(r.status === 404 ? 'такой страницы нет или она закрыта' : 'SoundCloud не разрешает открыть эту ссылку');
+    const o = await r.json();
+    const src = new DOMParser().parseFromString(o.html || '', 'text/html').querySelector('iframe')?.getAttribute('src');
+    const api = src && new URL(src).searchParams.get('url');
+    if (!api || new URL(api).hostname !== 'api.soundcloud.com') throw new Error('это не трек и не плейлист');
+    const single = !!scTrackURL(api);
+    const {w} = await makeWidget(box, api);
+    let list = single ? [await ask(w, 'getCurrentSound')] : await ask(w, 'getSounds');
+    list = (list || []).filter(x => x && x.id);
+    const MAX = 200, cut = list.length > MAX; list = list.slice(0, MAX);
+    const ids = []; let fresh = 0, closed = 0, part = 0;
+    for (let i = 0; i < list.length; i++) {
+      let x = list[i];
+      const sc = single ? scTrackURL(api) : scTrackURL('https://api.soundcloud.com/tracks/' + x.id + (x.secret_token ? '?secret_token=' + encodeURIComponent(x.secret_token) : ''));
+      if (!sc) continue;
+      const have = T.find(y => y.sc === sc);
+      if (have) { if (!ids.includes(have.id)) ids.push(have.id); continue; }
+      if (!x.title) { // long playlists come with only the first tracks described
+        toast(`Узнаю названия: ${i + 1} из ${list.length}`, 60000);
+        try { x = await ask((await makeWidget(box, sc)).w, 'getCurrentSound'); } catch { x = null; }
+        if (!x || !x.title) { closed++; continue; }
+      }
+      if (x.policy === 'BLOCK' || x.streamable === false) { closed++; continue; }
+      if (x.policy === 'SNIP') part++;
+      const t = {id: uid(), title: x.title, artist: (x.user && x.user.username) || '', duration: (x.duration || 0) / 1000, added: Date.now() + list.length - i, size: 0, cover: null,
+        sc, link: scPageURL(x.permalink_url) || link, art: scArt(x.artwork_url || (x.user && x.user.avatar_url))};
+      await put('tracks', t); T.push(t); ids.push(t.id); fresh++;
+    }
+    if (!ids.length) throw new Error('SoundCloud не даёт играть эти треки вне сайта');
+    T.sort((a, b) => b.added - a.added);
+    let p = plById(plId);
+    if (!p && !single) {
+      const tail = ' by ' + (o.author_name || '');
+      p = {id: uid(), name: (o.title || 'SoundCloud').replace(new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), ''), ids: []};
+      S.playlists.push(p); S.view = p.id;
+    }
+    if (p) ids.forEach(id => { if (!p.ids.includes(id)) p.ids.push(id); });
+    save(); renderAll();
+    const notes = [fresh < ids.length && `${ids.length - fresh} уже были`, closed && `${closed} недоступны`, part && `${part} только отрывком`, cut && `взяты первые ${MAX}`].filter(Boolean);
+    toast(`Добавлено из SoundCloud: ${ids.length}${notes.length ? ' (' + notes.join(', ') + ')' : ''}`, 5000);
+  } catch (e) { toast('Не получилось: ' + (e && e.message || e), 6000); }
+  finally { box.remove(); scBusy = false; }
+}
+
 /* ---------- lists ---------- */
 function listOf(ctx) { if (ctx === 'all') return T.map(t => t.id); const p = plById(ctx); return p ? p.ids.filter(byId) : []; }
 const viewName = () => S.view === 'all' ? 'Все треки' : (plById(S.view)?.name || 'Плейлист');
@@ -383,15 +561,17 @@ function renderSide() {
     <div class="side-h">Плейлисты</div>
     ${S.playlists.map(p => item(p.id, p.name, p.ids.length, '≡')).join('')}
     <button class="newpl" data-act="newPl">＋ Новый плейлист</button>
-    <button class="newpl" data-act="openPack">📥 Открыть плейлист</button>`;
+    <button class="newpl" data-act="openPack">📥 Открыть плейлист</button>
+    <button class="newpl" data-act="sc">🔗 Добавить из SoundCloud</button>`;
   $('#chips').innerHTML = `<button class="chip ${S.view === 'all' ? 'on' : ''}" data-view="all">Все треки · ${T.length}</button>` +
     S.playlists.map(p => `<button class="chip ${S.view === p.id ? 'on' : ''}" data-view="${p.id}">${esc(p.name)} · ${p.ids.length}</button>`).join('') +
-    `<button class="chip" data-act="newPl">＋ Плейлист</button><button class="chip" data-act="openPack">📥 Открыть</button>`;
+    `<button class="chip" data-act="newPl">＋ Плейлист</button><button class="chip" data-act="openPack">📥 Открыть</button><button class="chip" data-act="sc">🔗 SoundCloud</button>`;
 }
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
   const isPl = S.view !== 'all';
   $('#plName').textContent = viewName();
+  $('#plName').title = viewName();
   $('#plHead').innerHTML = isPl
     ? `<button class="btn primary" data-act="addTo">＋ Треки</button><button class="icon" data-act="plMenu" title="Плейлист">⋯</button>`
     : `<button class="btn primary" data-act="upload">＋ Загрузить mp3</button>`;
@@ -411,7 +591,7 @@ function renderList() {
     return `<div class="tr ${isCur ? 'cur' : ''}" data-id="${t.id}">
       ${isPl && !q ? `<span class="hd" title="Перетащи, чтобы поменять порядок">≡</span>` : `<span class="no">${isCur ? `<span class="eq"><i></i><i></i><i></i></span>` : i + 1}</span>`}
       <span class="cv" ${cv ? `style="background-image:url('${cv}')"` : ''}>${cv ? '' : '♪'}</span>
-      <span class="tt2"><div class="ti">${esc(t.title)}</div><div class="ar">${esc(t.artist) || '&nbsp;'}</div></span>
+      <span class="tt2"><div class="ti">${esc(t.title)}</div><div class="ar">${[t.artist, t.sc && 'SoundCloud'].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div></span>
       <span class="du">${t.duration ? fmtT(t.duration) : ''}</span>
       <button class="icon" data-act="trMenu" title="Действия">⋯</button>
     </div>`;
@@ -428,14 +608,18 @@ function shuffled(arr, firstId) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return firstId ? [firstId, ...a] : a;
 }
+let loadJob = 0;
 async function loadTrack(id, autoplay, pos) {
   const t = byId(id); if (!t) return;
-  const blob = await getOne('audio', id);
-  if (!blob) { toast('Файл трека не найден'); return; }
+  const job = ++loadJob;
+  const blob = t.sc ? null : await getOne('audio', id);
+  if (job !== loadJob) return; // another track was chosen meanwhile
+  if (!t.sc && !blob) { toast('Файл трека не найден'); return; }
   if (curURL) URL.revokeObjectURL(curURL);
-  curURL = URL.createObjectURL(blob);
-  audio.src = curURL;
-  if (pos) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = pos; } catch {} }, {once: true});
+  curURL = null;
+  if (t.sc) audio.loadSC(t, pos);
+  else { curURL = URL.createObjectURL(blob); audio.src = curURL; }
+  if (pos && !t.sc) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = pos; } catch {} }, {once: true});
   S.last = {ctx: Q.ctx, id, pos: pos || 0}; save();
   renderNow(); renderList(); applyDisc(); updateMediaSession();
   if (autoplay) audio.play().catch(() => {});
@@ -575,6 +759,7 @@ function trackMenu(id) {
       <button data-d="toPl">＋ В плейлист…</button>
       <button data-d="discTrack">🎨 Пластинка для этого трека</button>
       <button data-d="edit">✎ Изменить название</button>
+      ${t.link ? '<button data-d="openSC">🔗 Открыть в SoundCloud</button>' : ''}
       ${isPl ? '<button data-d="rmPl">− Убрать из этого плейлиста</button>' : ''}
       <button data-d="delTrack" class="danger">🗑 Удалить из приложения</button>
     </div>`);
@@ -591,6 +776,7 @@ function addToPlaylist() {
   dlgCtx = {mode: 'addTo'};
   openDlg(`<h3>Треки в «${esc(p.name)}»</h3>
     <button class="btn" data-d="uploadHere">＋ Загрузить новые mp3 прямо сюда</button>
+    <button class="btn" data-d="scHere">🔗 Добавить из SoundCloud по ссылке</button>
     ${T.length ? `<input class="search" id="pickSearch" placeholder="Поиск" autocomplete="off">
     <div class="picks" id="pickList">${T.map(t => `<label data-q="${esc((t.title + ' ' + t.artist).toLowerCase())}"><input type="checkbox" value="${t.id}" ${p.ids.includes(t.id) ? 'checked' : ''}><span class="s">${esc(t.title)}${t.artist ? ` <span class="muted">— ${esc(t.artist)}</span>` : ''}</span></label>`).join('')}</div>` : '<div class="muted">В библиотеке пока пусто</div>'}
     <div class="acts"><button class="btn" data-d="close">Отмена</button><button class="btn primary" data-d="saveAdd">Готово</button></div>`);
@@ -705,6 +891,7 @@ async function buildPack(p) {
   const tracks = [];
   for (const id of p.ids) {
     const t = byId(id); if (!t) continue;
+    if (t.sc) { tracks.push({title: t.title, artist: t.artist, duration: t.duration, size: 0, sc: t.sc, link: t.link, art: t.art, disc: await packDisc(t.disc)}); continue; }
     const a = await getOne('audio', id); if (!a) continue;
     tracks.push({title: t.title, artist: t.artist, duration: t.duration, size: t.size, audio: add(a), cover: add(t.cover), disc: await packDisc(t.disc)});
   }
@@ -720,9 +907,11 @@ function shareDialog() {
   const n = p.ids.filter(byId).length;
   const size = p.ids.reduce((s, id) => s + (byId(id)?.size || 0), 0);
   const discs = p.ids.filter(id => byId(id)?.disc).length;
+  const scs = p.ids.filter(id => byId(id)?.sc).length;
   openDlg(`<h3>Поделиться «${esc(p.name)}»</h3>
     <div class="note-s">Получится один файл <b>${esc(fileName(p))}</b>: ${n} ${plural(n, 'трек', 'трека', 'треков')}, примерно ${fmtMB(size)}.
     Внутри — сама музыка, обложки и пластинки${discs ? ` (своя пластинка у ${discs} ${plural(discs, 'трека', 'треков', 'треков')})` : ''}.</div>
+    ${scs ? `<div class="note-s">Треки SoundCloud (${scs}) передаются ссылками: другу нужны интернет и свежая версия плеера.</div>` : ''}
     <div class="note-s">Отправь его другу в любой мессенджер. Чтобы открыть: «Плеер» → «📥 Открыть плейлист» → выбрать этот файл.</div>
     <div class="acts"><span class="sp"></span><button class="btn" data-d="close">Отмена</button><button class="btn primary" data-d="doShare" ${n ? '' : 'disabled'}>📤 Поделиться</button></div>`);
 }
@@ -779,7 +968,13 @@ async function openPack(file) {
       const x = info.tracks[i];
       toast(`Открываю плейлист: ${i + 1} из ${info.tracks.length}`, 60000);
       // the same song already in the library is reused, not copied twice
-      let t = T.find(y => y.title === x.title && (y.artist || '') === (x.artist || '') && y.size === x.size);
+      const sc = x.sc ? scTrackURL(x.sc) : null;
+      if (x.sc && !sc) continue;
+      let t = sc ? T.find(y => y.sc === sc) : T.find(y => !y.sc && y.title === x.title && (y.artist || '') === (x.artist || '') && y.size === x.size);
+      if (!t && sc) {
+        t = {id: uid(), title: String(x.title || 'Без названия'), artist: String(x.artist || ''), duration: +x.duration || 0, added: Date.now() + i, size: 0, cover: null, sc, link: scPageURL(x.link), art: scArt(x.art)};
+        T.unshift(t); fresh++;
+      }
       if (!t) {
         const blob = part(x.audio);
         t = {id: uid(), title: x.title || 'Без названия', artist: x.artist || '', duration: x.duration || 0, added: Date.now() + i, size: x.size || blob.size, cover: part(x.cover)};
@@ -808,7 +1003,7 @@ body.addEventListener('input', e => {
     body.querySelectorAll('#pickList label').forEach(l => { l.hidden = q && !l.dataset.q.includes(q); });
   }
 });
-body.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameIn') body.querySelector('[data-d=saveName]').click(); });
+body.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameIn') body.querySelector('[data-d=saveName]').click(); if (e.key === 'Enter' && e.target.id === 'scIn') body.querySelector('[data-d=scAdd]').click(); });
 body.addEventListener('click', async e => {
   const dt = e.target.closest('[data-dt]');
   if (dt) { discDialog(dt.dataset.dt); return; }
@@ -833,7 +1028,7 @@ body.addEventListener('click', async e => {
       if (!confirm(`Удалить «${t.title}» из приложения? Он пропадёт из всех плейлистов.`)) break;
       await del('audio', id); await del('tracks', id);
       T = T.filter(x => x.id !== id); S.playlists.forEach(p => { p.ids = p.ids.filter(x => x !== id); });
-      if (Q) { const cur = Q.ids[Q.i]; Q.ids = Q.ids.filter(x => x !== id); if (cur === id) { audio.pause(); audio.removeAttribute('src'); Q = Q.ids.length ? {...Q, i: Math.min(Q.i, Q.ids.length - 1)} : null; S.last = null; } else Q.i = Q.ids.indexOf(cur); }
+      if (Q) { const cur = Q.ids[Q.i]; Q.ids = Q.ids.filter(x => x !== id); if (cur === id) { audio.pause(); audio.removeAttribute('src'); Q = Q.ids.length ? {...Q, i: Math.min(Q.i, Q.ids.length - 1)} : null; S.last = null; if (Q) loadTrack(Q.ids[Q.i], false); } else Q.i = Q.ids.indexOf(cur); }
       save(); closeDlg(); renderAll(); applyDisc(); break;
     }
     case 'savePick': {
@@ -843,6 +1038,13 @@ body.addEventListener('click', async e => {
       save(); closeDlg(); renderAll(); toast('Готово'); break;
     }
     case 'uploadHere': closeDlg(); pickFiles(S.view); break;
+    case 'scHere': scDialog(); break;
+    case 'scAdd': {
+      const link = scLinkIn($('#scIn').value);
+      if (!link) { toast('Вставь ссылку с soundcloud.com'); break; }
+      closeDlg(); addFromSC(link, S.view); break;
+    }
+    case 'openSC': closeDlg(); window.open(byId(id).link, '_blank', 'noopener'); break;
     case 'saveAdd': {
       const p = plById(S.view);
       const checked = new Set([...body.querySelectorAll('#pickList input:checked')].map(c => c.value));
@@ -909,6 +1111,7 @@ document.addEventListener('click', e => {
       case 'newPl': dlgCtx = {}; nameDialog('Новый плейлист', '', 'newPl'); break;
       case 'disc': discDialog(); break;
       case 'openPack': $('#packIn').click(); break;
+      case 'sc': scDialog(); break;
       case 'trMenu': trackMenu(tr.dataset.id); break;
     }
     return;
